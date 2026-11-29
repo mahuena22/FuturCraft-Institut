@@ -169,7 +169,7 @@ async function sendMessage(message: WhatsAppMessage): Promise<WhatsAppApiRespons
 }
 
 export function openWhatsAppChat(
-  phoneNumber: string = "22943327832",
+  phoneNumber: string = "2290143327832",
   message?: string
 ): void {
   const url = new URL(`https://wa.me/${phoneNumber}`);

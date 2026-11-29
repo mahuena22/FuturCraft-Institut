@@ -57,7 +57,7 @@ export async function generateMetadata(props: {
                             addressRegion: 'Cotonou',
                             addressCountry: 'BJ',
                         },
-                        telephone: '+229 43 32 78 32',
+                        telephone: '+229 01 43 32 78 32',
                         email: 'contact@futurcraftinstitut.com',
                     },
                     offers: {
@@ -447,8 +447,8 @@ const courseJsonLd = {
                                 <p className="mt-3 text-sm leading-7 text-[var(--color-fc-gray-mid)]">
                                     Échange avec un conseiller sur cette formation avant de candidater.
                                 </p>
-                                <a href="https://wa.me/22943327832" target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[var(--color-fc-primary)] hover:underline">
-                                    WhatsApp +229 43 32 78 32 <ArrowRight className="h-3.5 w-3.5" />
+                                <a href="https://wa.me/2290143327832" target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[var(--color-fc-primary)] hover:underline">
+                                    WhatsApp +229 01 43 32 78 32 <ArrowRight className="h-3.5 w-3.5" />
                                 </a>
                             </div>
                         </div>

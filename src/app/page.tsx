@@ -562,7 +562,7 @@ export default async function HomePage() {
                         <div className="hidden lg:block">
                             <div className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-sm">
                                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/50">Contact rapide</p>
-                                <a href="tel:+22943327832" className="mt-3 block font-display text-2xl font-bold text-white hover:text-[var(--color-fc-cyan)]">+229 43 32 78 32</a>
+                                <a href="tel:+2290143327832" className="mt-3 block font-display text-2xl font-bold text-white hover:text-[var(--color-fc-cyan)]">+229 01 43 32 78 32</a>
                                 <p className="mt-2 text-sm text-white/55">Godomey, Abomey-Calavi</p>
                                 <div className="mt-5 border-t border-white/10 pt-5">
                                     <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-fc-cyan)]">Recevoir la brochure</p>

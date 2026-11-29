@@ -116,7 +116,7 @@ async function sendReminderEmail(
 
             <p style="font-size: 12px; color: #475569; margin-top: 30px;">
               Si vous avez déjà effectué ce paiement, merci d'ignorer ce message.
-              Contactez-nous au +229 43 32 78 32 pour toute question.
+              Contactez-nous au +229 01 43 32 78 32 pour toute question.
             </p>
           </div>
         </div>

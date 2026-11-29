@@ -84,8 +84,8 @@ export default function ContactPage() {
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-fc-primary)]/[0.08] text-[var(--color-fc-primary)]"><Phone className="h-4 w-4" /></div>
                   <div>
                     <p className="font-semibold text-[var(--color-fc-black)]">Téléphone & WhatsApp</p>
-                    <a href="tel:+22943327832" className="mt-1 block text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-primary)]">+229 43 32 78 32</a>
-                    <a href="tel:+2290197303050" className="block text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-primary)]">+229 01 97 30 30 50</a>
+                    <a href="tel:+2290143327832" className="mt-1 block text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-primary)]">+229 01 43 32 78 32</a>
+                    <a href="tel:+2290156328969" className="block text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-primary)]">+229 01 56 32 89 69</a>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">

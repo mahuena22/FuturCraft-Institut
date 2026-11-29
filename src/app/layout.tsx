@@ -67,7 +67,7 @@ export const metadata: Metadata = {
         logo: "https://futurcraft.bj/images/Logo-crop.png",
         description: "Centre de formation aux métiers du numérique au Bénin.",
         address: { "@type": "PostalAddress", streetAddress: "Supermarché O Bénin, avant pk14", addressLocality: "Godomey", addressRegion: "Cotonou", addressCountry: "BJ" },
-        telephone: "+229 43 32 78 32",
+        telephone: "+229 01 43 32 78 32",
         email: "futurcraftinstitut@gmail.com",
         sameAs: ["https://facebook.com/futurcraftinstitut","https://instagram.com/futurcraft_institut","https://linkedin.com/company/futurcraft-institut","https://tiktok.com/@futurcraft_institut"],
       },
@@ -77,7 +77,7 @@ export const metadata: Metadata = {
         name: "FuturCraft Institut",
         url: "https://futurcraft.bj",
         image: "https://futurcraft.bj/images/Logo-crop.png",
-        telephone: "+229 43 32 78 32",
+        telephone: "+229 01 43 32 78 32",
         address: { "@type": "PostalAddress", streetAddress: "Supermarché O Bénin, avant pk14", addressLocality: "Godomey", addressRegion: "Cotonou", addressCountry: "BJ" },
       }
     ]),
@@ -147,7 +147,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--color-fc-gray-light)] bg-white/95 p-3 backdrop-blur sm:hidden">
             <div className="mx-auto flex max-w-[84rem] gap-2">
               <a href="/inscription" data-track="cta-inscription-sticky" className="inline-flex flex-1 items-center justify-center rounded-xl bg-[var(--color-fc-deep)] px-4 py-3 text-sm font-bold text-white">Candidater</a>
-              <a href="https://wa.me/22943327832?text=Bonjour%2C%20je%20souhaite%20des%20informations%20sur%20les%20formations%20FuturCraft" target="_blank" rel="noopener noreferrer" data-track="cta-whatsapp-sticky" className="inline-flex items-center justify-center rounded-xl border border-[var(--color-fc-cyan)] px-4 py-3 text-sm font-bold text-[var(--color-fc-deep)]">WhatsApp</a>
+              <a href="https://wa.me/2290143327832?text=Bonjour%2C%20je%20souhaite%20des%20informations%20sur%20les%20formations%20FuturCraft" target="_blank" rel="noopener noreferrer" data-track="cta-whatsapp-sticky" className="inline-flex items-center justify-center rounded-xl border border-[var(--color-fc-cyan)] px-4 py-3 text-sm font-bold text-[var(--color-fc-deep)]">WhatsApp</a>
             </div>
           </div>
         </ToastProvider>

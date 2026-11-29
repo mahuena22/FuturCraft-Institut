@@ -48,9 +48,9 @@ export function Footer() {
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-fc-cyan)]" />
                 <span>Godomey, avant pk14, Abomey-Calavi</span>
               </div>
-              <a href="tel:+22943327832" className="flex items-center gap-3 transition-colors hover:text-white">
+              <a href="tel:+2290143327832" className="flex items-center gap-3 transition-colors hover:text-white">
                 <Phone className="h-4 w-4 shrink-0 text-[var(--color-fc-cyan)]" />
-                +229 43 32 78 32
+                +229 01 43 32 78 32
               </a>
               <a href="mailto:futurcraftinstitut@gmail.com" className="flex items-center gap-3 transition-colors hover:text-white">
                 <Mail className="h-4 w-4 shrink-0 text-[var(--color-fc-cyan)]" />

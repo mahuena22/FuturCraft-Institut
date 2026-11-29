@@ -22,7 +22,7 @@ export default function MentionsLegalesPage() {
           <p className="text-sm leading-7 text-[var(--color-fc-gray-mid)]">
             FuturCraft Institut — centre de formation pratique aux métiers du numérique.<br />
             Siège : Godomey, Supermarché O Bénin, avant pk14, Abomey-Calavi, Bénin.<br />
-            Téléphone : +229 43 32 78 32 / +229 01 97 30 30 50<br />
+            Téléphone : +229 01 43 32 78 32 / +229 01 56 32 89 69<br />
             Email : futurcraftinstitut@gmail.com
           </p>
         </section>

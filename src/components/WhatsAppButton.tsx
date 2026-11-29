@@ -15,7 +15,7 @@ interface WhatsAppButtonProps {
 }
 
 export function WhatsAppButton({
-  phoneNumber = "22943327832",
+  phoneNumber = "2290143327832",
   defaultMessage,
   variant = "default",
   className = "",
@@ -78,7 +78,7 @@ export function WhatsAppButton({
 }
 
 export function WhatsAppFloatButton({
-  phoneNumber = "22943327832",
+  phoneNumber = "2290143327832",
   defaultMessage,
   showAfterScroll = 300,
 }: {
