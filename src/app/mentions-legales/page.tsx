@@ -30,7 +30,7 @@ export default function MentionsLegalesPage() {
         <section className="space-y-3">
           <h2 className="font-display text-xl font-extrabold text-[var(--color-fc-black)]">Directeur de la publication</h2>
           <p className="text-sm leading-7 text-[var(--color-fc-gray-mid)]">
-            Gauthier I. ORE, Directeur des stages et emplois — FuturCraft Institut.
+            Direction de FuturCraft Institut — FuturCraft Institut.
           </p>
         </section>
 

@@ -600,7 +600,7 @@ export function AdminPortal({
           ? "Sarah Menou (Caissière Centrale)"
           : currentRole === "agent"
           ? "Marcelle Agossou (Agent Administratif)"
-          : "Gauthier I. ORE (Super Admin)";
+          : "Administration FuturCraft (Super Admin)";
 
       const res = await fetch("/api/payments", {
         method: "POST",

@@ -96,16 +96,20 @@ const testimonials = [
 
 const instructors = [
     {
-        name: "Prosper SOSSOU",
-        role: "Développement Web",
+        name: "Armel GANGAN",
+        role: "Photographie, cadrage et montage",
     },
     {
-        name: "Herman HOUNKPE",
-        role: "Marketing Digital",
+        name: "Chrispuce ZOSSOU",
+        role: "Développement Web Backend",
     },
     {
-        name: "Gauthier DOSSOU",
-        role: "Design Graphique",
+        name: "Ange AKONDÉ",
+        role: "Développement Web Frontend",
+    },
+    {
+        name: "Napoléon GBETO",
+        role: "Réseau informatique",
     },
 ];
 

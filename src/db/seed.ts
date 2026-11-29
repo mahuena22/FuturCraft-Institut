@@ -718,7 +718,7 @@ export async function seedDatabase() {
 
 Le but n'est pas de collectionner des certificats, mais de sortir avec un portfolio et des réflexes de travail en équipe. Les anciens étudiants le disent souvent : c'est la pratique qui a fait la différence lors des entretiens.`,
         coverImage: "/images/formations/developpement-web-fullstack.jpg",
-        author: "Gauthier I. ORE, Co-Fondateur",
+        author: "Équipe FuturCraft Institut",
         readTime: "4 min",
         category: "Orientation & Carrière",
         publishedAt: "10 Février 2025",

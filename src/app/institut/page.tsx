@@ -17,7 +17,7 @@ export const revalidate = 3600;
 export const metadata = {
   title: "L'Institut | FuturCraft Institut Bénin",
   description:
-    "Histoire, mission, vision, valeurs et équipe dirigeante de FuturCraft Institut, centre d'excellence numérique fondé par Gauthier I. ORE au Bénin.",
+    "Histoire, mission, vision, valeurs et équipe de FuturCraft Institut, centre d'excellence numérique au Bénin.",
 };
 
 export default function InstitutPage() {
@@ -32,34 +32,28 @@ export default function InstitutPage() {
 
   const team = [
     {
-      name: "Herman HOUNKPE",
-      role: "Formateur en Développement Web & Technologies Fullstack",
-      image: "/images/Herman.jpg",
-      bio: "Forme les futurs développeurs à maîtriser le développement web et les technologies fullstack, du code à la mise en production.",
+      name: "Armel GANGAN",
+      role: "Formateur en photographie, cadrage et montage",
+      image: "",
+      bio: "Accompagne les apprenants dans la maîtrise de la photographie, du cadrage et du montage pour des productions audiovisuelles professionnelles.",
     },
     {
-      name: "Yoan Melson DANSOU",
-      role: "Co-founder & Prompt engineer ",
-      image: "/images/Yoan-DANSOU.jpg",
-      bio: " Co-fondateur et expert en prompt engineering, il explore les usages avancés de l'IA générative pour former la prochaine génération.",
+      name: "Chrispuce ZOSSOU",
+      role: "Formateur en développement web Backend",
+      image: "",
+      bio: "Forme les futurs développeurs à la conception et à la mise en production d'API et de services backend robustes.",
     },
     {
-      name: "Gauthier I. ORE",
-      role: "Directeur des stages et emplois  ",
-      image: "/images/gauthier.jpg",
-      bio: "Organise les stages et insertions professionnelles des étudiants de FuturCraft pour garantir leur transition réussie du monde de la formation vers celui de l'emploi.",
+      name: "Ange AKONDÉ",
+      role: "Formateur en développement web Frontend",
+      image: "",
+      bio: "Transmet les bases et les bonnes pratiques du développement d'interfaces web modernes et performantes.",
     },
     {
-      name: "SEDAGONGJI Hugues Mahugnon",
-      role: "Formateur en cadrage & montage",
-      image: "/images/Mahugnon.jpg",
-      bio: "Transmet les techniques de cadrage et de montage pour des productions multimédia et vidéos à la hauteur des standards professionnels.",
-    },
-    {
-      name: "Merveil SUSUNI",
-      role: "Développeur web",
-      image: "/images/Merveil.jpg",
-      bio: "Intervient sur les projets web concrets et accompagne les étudiants dans la maîtrise des technologies du développement d'applications.",
+      name: "Napoléon GBETO",
+      role: "Formateur en réseau informatique",
+      image: "",
+      bio: "Enseigne les fondamentaux des réseaux informatiques, de la connectivité et de la maintenance d'infrastructures.",
     },
   ];
 
@@ -146,9 +140,15 @@ export default function InstitutPage() {
           <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {team.map((m) => (
               <article key={m.name} className="rounded-[1.75rem] border border-[var(--color-fc-gray-light)] bg-white p-6 text-center">
+                {m.image ? (
                 <div className="relative mx-auto h-24 w-24 overflow-hidden rounded-2xl bg-[var(--color-fc-gray-light)]/40">
                   <Image src={m.image} alt={m.name} fill sizes="96px" className="object-cover" />
                 </div>
+              ) : (
+                <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-2xl bg-[var(--color-fc-primary)]/[0.08] font-display text-2xl font-extrabold text-[var(--color-fc-primary)]">
+                  {m.name.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase()}
+                </div>
+              )}
                 <h3 className="mt-5 font-display text-base font-bold text-[var(--color-fc-black)]">{m.name}</h3>
                 <p className="mt-1 text-xs font-semibold text-[var(--color-fc-primary)]">{m.role}</p>
                 <p className="mt-3 text-sm leading-7 text-[var(--color-fc-gray-mid)]">{m.bio}</p>
