@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getBlogArticleBySlug, updateBlogArticle, deleteBlogArticle } from "@/lib/data-service";
 import { requireAuth } from "@/lib/auth";
+
+function revalidateBlog(slug?: string) {
+  try {
+    revalidatePath("/actualites");
+    revalidatePath("/sitemap.xml");
+    if (slug) revalidatePath(`/actualites/${slug}`);
+  } catch (e) {
+    console.error("revalidatePath error:", e);
+  }
+}
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
@@ -44,6 +55,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
     if (!row) {
       return NextResponse.json({ error: "Article introuvable" }, { status: 404 });
     }
+    revalidateBlog(slug);
+    revalidateBlog(row.slug);
     return NextResponse.json({ success: true, article: row });
   } catch (error) {
     console.error("PATCH /api/articles/[slug] error:", error);
@@ -57,6 +70,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   try {
     const { slug } = await params;
     await deleteBlogArticle(slug);
+    revalidateBlog(slug);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("DELETE /api/articles/[slug] error:", error);

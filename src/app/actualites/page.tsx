@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Calendar, Clock, ArrowRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 
-export const revalidate = 3600;
+export const revalidate = 300;
 export const metadata = {
   title: "Actualités & Blog Tech | FuturCraft Institut Bénin",
   description:

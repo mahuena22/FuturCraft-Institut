@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getBlogArticles, createBlogArticle } from "@/lib/data-service";
 import { requireAuth } from "@/lib/auth";
+
+function revalidateBlog(slug?: string) {
+  try {
+    revalidatePath("/actualites");
+    revalidatePath("/sitemap.xml");
+    if (slug) revalidatePath(`/actualites/${slug}`);
+  } catch (e) {
+    console.error("revalidatePath error:", e);
+  }
+}
 
 export async function GET() {
   try {
@@ -38,6 +49,8 @@ export async function POST(req: NextRequest) {
       readTime: typeof body.readTime === "string" && body.readTime.trim() ? body.readTime.trim() : undefined,
       publishedAt: typeof body.publishedAt === "string" && body.publishedAt.trim() ? body.publishedAt.trim() : undefined,
     });
+
+    revalidateBlog(article?.slug);
 
     return NextResponse.json({ success: true, article }, { status: 201 });
   } catch (error) {
