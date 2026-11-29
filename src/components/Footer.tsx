@@ -59,8 +59,8 @@ export function Footer() {
             </div>
             <div className="flex items-center gap-2 pt-1">
               {[
-                { name: "Facebook", Icon: FacebookIcon, url: "https://facebook.com/futurcraftinstitut" },
-                { name: "Instagram", Icon: InstagramIcon, url: "https://instagram.com/futurcraft_institut" },
+                { name: "Facebook", Icon: FacebookIcon, url: "https://www.facebook.com/futurcraftinstitue" },
+                { name: "Instagram", Icon: InstagramIcon, url: "https://www.instagram.com/futurcraftinstitut" },
                 { name: "LinkedIn", Icon: LinkedInIcon, url: "https://linkedin.com/company/futurcraft-institut" },
               ].map(({ name, Icon, url }) => (
                 <a

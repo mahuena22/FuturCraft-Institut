@@ -69,7 +69,7 @@ export const metadata: Metadata = {
         address: { "@type": "PostalAddress", streetAddress: "Supermarché O Bénin, avant pk14", addressLocality: "Godomey", addressRegion: "Cotonou", addressCountry: "BJ" },
         telephone: "+229 01 43 32 78 32",
         email: "futurcraftinstitut@gmail.com",
-        sameAs: ["https://facebook.com/futurcraftinstitut","https://instagram.com/futurcraft_institut","https://linkedin.com/company/futurcraft-institut","https://tiktok.com/@futurcraft_institut"],
+        sameAs: ["https://www.facebook.com/futurcraftinstitue","https://www.instagram.com/futurcraftinstitut","https://linkedin.com/company/futurcraft-institut","https://tiktok.com/@futurcraft_institut"],
       },
       {
         "@context": "https://schema.org",
