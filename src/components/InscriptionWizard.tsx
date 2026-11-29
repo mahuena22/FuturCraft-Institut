@@ -17,6 +17,8 @@ import {
   Check,
   FileText,
   Clock,
+  Camera,
+  Upload,
 } from "lucide-react";
 import { analytics } from "@/lib/analytics";
 
@@ -50,6 +52,8 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -170,10 +174,15 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
 
     setIsSubmitting(true);
     try {
+      const fd = new FormData();
+      Object.entries(formData).forEach(([k, v]) => {
+        fd.append(k, String(v ?? ""));
+      });
+      if (avatarFile) fd.append("avatar", avatarFile);
+
       const res = await fetch("/api/inscriptions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: fd,
       });
 
       const data = await res.json();
@@ -407,6 +416,56 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
               <p className="text-xs text-[var(--color-fc-gray-mid)]">
                 Vos coordonnées serviront à créer votre profil étudiant et éditer vos attestations officielles.
               </p>
+            </div>
+
+            {/* Photo de profil */}
+            <div className="rounded-2xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] p-4">
+              <div className="flex items-center gap-4">
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-[var(--color-fc-primary)] bg-white">
+                  {avatarPreview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatarPreview} alt="Aperçu photo" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <Camera className="h-6 w-6 text-[var(--color-fc-gray-mid)]" />
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-1.5 flex-1">
+                  <p className="text-xs font-bold text-[var(--color-fc-black)]">Photo de profil (optionnel)</p>
+                  <p className="text-[11px] leading-5 text-[var(--color-fc-gray-mid)]">
+                    JPG, PNG ou WebP — max 6 Mo. Vous pourrez aussi l&apos;ajouter plus tard depuis votre espace étudiant.
+                  </p>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-[var(--color-fc-primary)] bg-[var(--color-fc-surface)] hover:bg-blue-100 cursor-pointer transition-colors">
+                    <Upload className="w-3.5 h-3.5" />
+                    {avatarFile ? "Changer la photo" : "Choisir une photo"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          setAvatarFile(f);
+                          const reader = new FileReader();
+                          reader.onload = (ev) => setAvatarPreview(String(ev.target?.result || ""));
+                          reader.readAsDataURL(f);
+                        }
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {avatarFile && (
+                    <button
+                      type="button"
+                      onClick={() => { setAvatarFile(null); setAvatarPreview(null); }}
+                      className="ml-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors"
+                    >
+                      Supprimer
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

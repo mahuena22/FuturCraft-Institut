@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createStudentWithPlan, getFormations } from "@/lib/data-service";
 import { sendInscriptionEmails } from "@/lib/email";
 import { getClientIp, rateLimitKey, recordAttempt, resetAttempts, tooManyAttempts } from "@/lib/rate-limit";
+import { storeUpload } from "@/lib/uploads";
+import { db } from "@/db";
+import { students } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
@@ -14,7 +18,23 @@ export async function POST(req: NextRequest) {
     );
   }
   try {
-    const body = await req.json().catch(() => ({}));
+    const contentType = req.headers.get("content-type") || "";
+    let body: any = {};
+    let avatarFile: File | null = null;
+
+    if (contentType.includes("multipart/form-data")) {
+      const fd = await req.formData();
+      for (const [k, v] of fd.entries()) {
+        if (k === "avatar" && v instanceof File) {
+          avatarFile = v;
+        } else if (!(v instanceof File)) {
+          body[k] = v;
+        }
+      }
+    } else {
+      body = await req.json().catch(() => ({}));
+    }
+
     const email = String(body.email || "").trim().toLowerCase();
     const phone = String(body.phone || "").trim();
     if (!body.firstName || !body.lastName || !email || !phone || !body.formationId) {
@@ -47,6 +67,22 @@ export async function POST(req: NextRequest) {
       guardianRelation: body.guardianRelation,
       residenceCountry: body.residenceCountry,
     });
+
+    // Optional avatar upload (if provided)
+    if (avatarFile && avatarFile.size > 0) {
+      const ext = (avatarFile.name.split(".").pop() || "jpg").toLowerCase();
+      const allowed = ["jpg", "jpeg", "png", "webp", "gif"];
+      if (allowed.includes(ext) && avatarFile.size <= 6 * 1024 * 1024) {
+        try {
+          const safeKey = student.studentNumber.replace(/[^a-zA-Z0-9-]/g, "").toLowerCase();
+          const publicUrl = await storeUpload(avatarFile, "students", `${safeKey}-avatar`);
+          await db.update(students).set({ avatarUrl: publicUrl }).where(eq(students.id, student.id));
+          (student as any).avatarUrl = publicUrl;
+        } catch (e) {
+          console.error("avatar upload during inscription failed:", e);
+        }
+      }
+    }
 
     const [formation] = await getFormations().then((rows) => rows.filter((f) => f.id === student.formationId));
     void sendInscriptionEmails({

@@ -310,17 +310,22 @@ setProfileSaveSuccess(true);
         <div className="relative overflow-hidden rounded-3xl border border-[var(--color-fc-gray-light)] bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-[var(--color-fc-primary)] bg-[var(--color-fc-bg)]  sm:h-20 sm:w-20">
-                <Image
-                  src={
-                    data.student.avatarUrl ||
-                    "/images/ange.jpg"
-                  }
-                  alt={data.student.firstName}
-                  fill
-                  sizes="80px"
-                  className="object-cover"
-                />
+              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-[var(--color-fc-primary)] bg-[var(--color-fc-bg)] sm:h-20 sm:w-20">
+                {data.student.avatarUrl ? (
+                  <Image
+                    src={data.student.avatarUrl}
+                    alt={data.student.firstName}
+                    fill
+                    sizes="80px"
+                    className="object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center font-display text-xl font-extrabold text-[var(--color-fc-primary)]">
+                    {String(data.student.firstName || "").charAt(0).toUpperCase()}
+                    {String(data.student.lastName || "").charAt(0).toUpperCase()}
+                  </div>
+                )}
               </div>
 
               <div>
