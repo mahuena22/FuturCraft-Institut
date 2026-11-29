@@ -54,6 +54,7 @@ interface StudentData {
     remainingAmount: number;
     guardianName: string | null;
     guardianPhone: string | null;
+    validationNote?: string | null;
   };
   formation: {
     id: number;
@@ -355,6 +356,17 @@ setProfileSaveSuccess(true);
                   <span>•</span>
                   <span>{data.formation?.campus || "Campus Cotonou"}</span>
                 </div>
+
+                {data.student.validationNote && (
+                  <div className="mt-3 rounded-xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] px-4 py-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-fc-primary)]">
+                      Note de l&apos;administration
+                    </p>
+                    <p className="mt-1 text-sm leading-6 text-[var(--color-fc-black)] whitespace-pre-line">
+                      {data.student.validationNote}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1079,6 +1091,21 @@ setProfileSaveSuccess(true);
         {/* TAB 7: MON PROFIL */}
         {activeTab === "profil" && (
           <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Note de l'administration */}
+            {data.student.validationNote && (
+              <div className="rounded-2xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-6 max-w-2xl">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-[var(--color-fc-primary)]" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-fc-primary)]">
+                    Note de l&apos;administration
+                  </span>
+                </div>
+                <p className="mt-2 text-sm leading-7 text-[var(--color-fc-black)] whitespace-pre-line">
+                  {data.student.validationNote}
+                </p>
+              </div>
+            )}
+
             {/* Identité visuelle & CV */}
             <div className="bg-white rounded-2xl border border-[var(--color-fc-gray-light)] p-6  space-y-5 max-w-2xl">
               <div>
