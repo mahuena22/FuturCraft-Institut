@@ -157,6 +157,29 @@ export default function InstitutPage() {
           </div>
         </div>
 
+        <div className="mt-20 overflow-hidden rounded-[2rem] bg-[var(--color-fc-bg)] border border-[var(--color-fc-gray-light)] px-8 py-12 sm:px-12 lg:mt-24">
+          <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[var(--color-fc-primary)]">Visite virtuelle</p>
+              <h3 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-[var(--color-fc-black)]">Découvrez le campus en vidéo</h3>
+              <p className="mt-4 text-sm leading-7 text-[var(--color-fc-gray-mid)]">
+                Immersion dans nos salles équipées, le studio audiovisuel et les ateliers pratiques. Une vidéo courte pour vous projeter avant de venir.
+              </p>
+              <a
+                href="https://www.youtube.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-6 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[var(--color-fc-primary)]"
+              >
+                ▶ Voir la visite virtuelle
+              </a>
+            </div>
+            <div className="aspect-video rounded-2xl bg-[var(--color-fc-deep)] flex items-center justify-center text-white/60 text-sm">
+              Vidéo du campus (à intégrer)
+            </div>
+          </div>
+        </div>
+
         <div className="mt-20 overflow-hidden rounded-[2rem] bg-[var(--color-fc-deep)] px-8 py-12 text-white sm:px-12 lg:mt-24">
           <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-center">
             <div>

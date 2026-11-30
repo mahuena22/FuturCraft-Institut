@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+/* Accessibility: focus-visible styles */
+*:focus-visible {
+  outline: 2px solid var(--color-fc-primary, #0f4c8a);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Skip link */
+.skip-link:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+}
+
 /* ============================================================
    FUTURCRAFT INSTITUT — GLOBAL DESIGN SYSTEM
    Premium educational institute for Benin's digital economy

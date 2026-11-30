@@ -129,6 +129,16 @@ export default async function ViePage() {
                                             {ev.attendeesCount} inscrits
                                         </span>
                                     </div>
+                                    <div className="pt-2">
+                                        <a
+                                            href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.title)}&details=${encodeURIComponent(ev.description + " — FuturCraft Institut")}&location=${encodeURIComponent(ev.location)}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--color-fc-primary)] hover:underline"
+                                        >
+                                            📅 Ajouter au calendrier
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         ))}

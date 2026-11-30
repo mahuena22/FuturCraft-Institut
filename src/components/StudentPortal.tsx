@@ -47,6 +47,7 @@ interface StudentData {
     email: string;
     avatarUrl: string | null;
     cvUrl: string | null;
+    moduleProgress?: string | null;
     studyLevel: string | null;
     status: string;
     totalAmount: number;
@@ -1181,19 +1182,52 @@ setProfileSaveSuccess(true);
               <h3 className="text-base font-bold text-[var(--color-fc-black)]">Progression du Curriculum</h3>
               <div className="space-y-3">
                 {data.formation?.modules ? (
-                  (JSON.parse(data.formation.modules) as any[]).map((m, idx) => (
+                  (JSON.parse(data.formation.modules) as any[]).map((m, idx) => {
+                    const progress = (() => {
+                      try { return JSON.parse(data.student.moduleProgress || "{}"); } catch { return {}; }
+                    })();
+                    const done = progress[m.moduleNumber] === "done";
+                    return (
                     <div
                       key={idx}
-                      className="p-4 rounded-xl bg-[var(--color-fc-bg)] border border-[var(--color-fc-gray-light)] space-y-1 text-xs"
+                      className={`p-4 rounded-xl border space-y-1 text-xs transition-colors ${done ? "bg-emerald-50 border-emerald-200" : "bg-[var(--color-fc-bg)] border-[var(--color-fc-gray-light)]"}`}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-extrabold text-[var(--color-fc-primary)]">{m.moduleNumber}</span>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={done}
+                            onChange={async (e) => {
+                              const checked = e.target.checked;
+                              let current: Record<string, string> = {};
+                              try { current = JSON.parse(data.student.moduleProgress || "{}"); } catch {}
+                              current[m.moduleNumber] = checked ? "done" : "todo";
+                              const newProgress = JSON.stringify(current);
+                              try {
+                                await fetch("/api/student-me", {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json" },
+                                  body: JSON.stringify({ moduleProgress: newProgress }),
+                                });
+                                setData((prev: any) => ({
+                                  ...prev,
+                                  student: { ...prev.student, moduleProgress: newProgress },
+                                }));
+                              } catch (err) {
+                                console.error(err);
+                              }
+                            }}
+                            className="h-4 w-4 rounded border-[var(--color-fc-gray-light)] text-[var(--color-fc-primary)] focus:ring-[var(--color-fc-primary)]/30"
+                          />
+                          <span className="font-extrabold text-[var(--color-fc-primary)]">{m.moduleNumber}</span>
+                        </div>
                         <span className="text-[var(--color-fc-gray-mid)] font-medium">{m.duration}</span>
                       </div>
-                      <h4 className="font-bold text-[var(--color-fc-black)] text-sm">{m.title}</h4>
+                      <h4 className={`font-bold text-sm ${done ? "text-emerald-800 line-through" : "text-[var(--color-fc-black)]"}`}>{m.title}</h4>
                       <p className="text-[var(--color-fc-gray-mid)] text-[11px] leading-relaxed">{m.description}</p>
                     </div>
-                  ))
+                  );
+                  })
                 ) : (
                   <p className="text-xs text-[var(--color-fc-gray-mid)]">Modules disponibles au secrétariat.</p>
                 )}

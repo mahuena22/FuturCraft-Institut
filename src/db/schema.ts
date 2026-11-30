@@ -82,6 +82,7 @@ export const students = pgTable("students", {
   validatedBy: text("validated_by"), // admin name who reviewed this student
   validatedAt: timestamp("validated_at"),
   skills: text("skills"), // JSON string array of competencies e.g. ["React", "TypeScript"]
+  moduleProgress: text("module_progress"), // JSON { moduleNumber: "done"|"in_progress" }
   professionalStatus: text("professional_status"), // e.g. "À la recherche d'un stage", "Disponible immédiatement", "À la recherche d'une alternance"
   customFormation: text("custom_formation"), // allows admin to type custom formation followed by student
   totalAmount: integer("total_amount").notNull().default(0),

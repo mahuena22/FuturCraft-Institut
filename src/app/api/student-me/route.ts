@@ -53,6 +53,14 @@ export async function PATCH(req: NextRequest) {
       if (v && !isSafeStudentFileUrl(v)) return NextResponse.json({ error: "cvUrl invalide" }, { status: 400 });
       patch.cvUrl = v || null;
     }
+    if (body.moduleProgress !== undefined) {
+      const v = body.moduleProgress ? String(body.moduleProgress) : "";
+      // validate JSON
+      if (v) {
+        try { JSON.parse(v); } catch { return NextResponse.json({ error: "moduleProgress invalide" }, { status: 400 }); }
+      }
+      patch.moduleProgress = v || null;
+    }
     if (Object.keys(patch).length === 0) return NextResponse.json({ error: "Aucune modification" }, { status: 400 });
 
     const [updated] = await db

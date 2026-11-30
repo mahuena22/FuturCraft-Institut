@@ -28,6 +28,17 @@ export default function ReceiptSearchPage() {
           <p className="text-sm leading-7 text-[var(--color-fc-gray-mid)]">
             Saisissez le numéro de reçu (ex : REC-2025-01420) pour confirmer son authenticité.
           </p>
+          <div className="mt-4 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] p-4 text-left text-xs text-[var(--color-fc-gray-mid)]">
+            <p className="font-bold text-[var(--color-fc-black)]">Où trouver ces informations ?</p>
+            <ul className="mt-2 space-y-1 list-disc pl-4">
+              <li>Le numéro de reçu figure en haut de votre reçu PDF et dans votre espace étudiant.</li>
+              <li>Le code de vérification (commençant par FC-SEC-) est indiqué sur le reçu.</li>
+              <li>Vous pouvez aussi scanner le QR code présent sur le reçu.</li>
+            </ul>
+            <p className="mt-2">
+              Problème ? Contactez-nous au <strong>+229 01 43 32 78 32</strong> ou par email.
+            </p>
+          </div>
         </div>
 
         <form onSubmit={handleVerify} className="mt-8 space-y-4">
