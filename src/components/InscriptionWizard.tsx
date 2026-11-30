@@ -93,6 +93,7 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
     // Step 5: Accord
     agreeTerms: false,
     agreePrivacy: false,
+    scholarshipCandidate: false,
   });
 
   const selectedFormation = formations.find((f) => f.id === Number(formData.formationId)) || formations[0];
@@ -816,6 +817,20 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
               {fieldErrors.agreePrivacy && (
                 <p className="text-[11px] font-semibold text-rose-500 -mt-1">{fieldErrors.agreePrivacy}</p>
               )}
+
+              <label className="flex items-start gap-3 text-xs text-[var(--color-fc-black)] cursor-pointer rounded-xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-4">
+                <input
+                  type="checkbox"
+                  checked={formData.scholarshipCandidate}
+                  onChange={(e) => updateField("scholarshipCandidate", e.target.checked)}
+                  className="mt-0.5 w-4 h-4 text-[var(--color-fc-primary)] rounded border-[var(--color-fc-gray-light)] focus:ring-[var(--color-fc-primary)]/15"
+                />
+                <span>
+                  <strong>Je suis boursier / boursière.</strong> Je déclare vouloir bénéficier d&apos;une bourse.
+                  Après validation de mon compte par l&apos;administration, je pourrai formaliser ma déclaration
+                  depuis mon espace étudiant (le solde restant sera recalculé automatiquement).
+                </span>
+              </label>
             </div>
           </div>
         )}

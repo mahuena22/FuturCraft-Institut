@@ -15,9 +15,9 @@ import {
   paymentRequests,
 } from "@/db/schema";
 import { ensureDatabaseSeeded } from "@/db/ensure-seed";
-import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
-import { sendValidationEmail } from "@/lib/email";
+import { sendValidationEmail, sendScholarshipDeclaredEmail, sendScholarshipValidatedEmail } from "@/lib/email";
 
 export async function getFormations() {
   await ensureDatabaseSeeded();
@@ -143,6 +143,7 @@ export async function createStudentWithPlan(data: {
   guardianPhone?: string;
   guardianRelation?: string;
   residenceCountry?: string;
+  isScholarshipCandidate?: boolean;
 }) {
   await ensureDatabaseSeeded();
 
@@ -179,6 +180,7 @@ export async function createStudentWithPlan(data: {
       totalAmount: total,
       paidAmount: 0,
       remainingAmount: total,
+      isScholarshipCandidate: Boolean(data.isScholarshipCandidate),
     })
     .returning();
 
@@ -300,6 +302,212 @@ export async function rejectStudent(id: number, adminName?: string, note?: strin
   });
 
   return updated;
+}
+
+// ===== SCHOLARSHIPS (Bourses) =====
+
+export async function declareScholarship(data: {
+  studentId: number;
+  scholarshipType: string;
+  scholarshipProvider?: string;
+  justificationUrl?: string | null;
+}) {
+  const [student] = await db.select().from(students).where(eq(students.id, data.studentId));
+  if (!student) throw new Error("Étudiant introuvable");
+  if (student.scholarshipStatus === "valide") throw new Error("Votre bourse a déjà été validée");
+  if (student.scholarshipStatus === "declared") throw new Error("Votre déclaration de bourse est déjà en attente de confirmation");
+  if (!["inscrit", "actif"].includes(student.status)) {
+    throw new Error("Votre compte doit être validé par l'administration avant de déclarer une bourse");
+  }
+
+  const [updated] = await db
+    .update(students)
+    .set({
+      isScholarshipCandidate: true,
+      scholarshipStatus: "declared",
+      scholarshipType: data.scholarshipType,
+      scholarshipProvider: data.scholarshipProvider || null,
+      scholarshipJustificationUrl: data.justificationUrl || null,
+      scholarshipDeclaredAt: new Date(),
+      scholarshipPercent: null,
+      scholarshipValidatedBy: null,
+      scholarshipValidatedAt: null,
+      scholarshipAdminNote: null,
+    })
+    .where(eq(students.id, data.studentId))
+    .returning();
+
+  await db.insert(notifications).values({
+    studentId: data.studentId,
+    title: "Déclaration de bourse envoyée 📋",
+    message: "Votre déclaration de bourse a été transmise à l'administration. Vous serez notifié(e) après vérification.",
+    type: "admission",
+  });
+
+  void sendScholarshipDeclaredEmail({
+    firstName: updated.firstName,
+    lastName: updated.lastName,
+    studentNumber: updated.studentNumber,
+    scholarshipType: updated.scholarshipType || "",
+    scholarshipProvider: updated.scholarshipProvider || undefined,
+    hasJustification: Boolean(updated.scholarshipJustificationUrl),
+  });
+
+  return updated;
+}
+
+export async function refuseScholarship(data: {
+  studentId: number;
+  adminName: string;
+  adminNote?: string;
+}) {
+  const [student] = await db.select().from(students).where(eq(students.id, data.studentId));
+  if (!student) throw new Error("Étudiant introuvable");
+  if (student.scholarshipStatus !== "declared") throw new Error("Aucune déclaration de bourse en attente pour cet étudiant");
+
+  const [updated] = await db
+    .update(students)
+    .set({
+      scholarshipStatus: "refuse",
+      scholarshipValidatedBy: data.adminName,
+      scholarshipValidatedAt: new Date(),
+      scholarshipAdminNote: data.adminNote || null,
+    })
+    .where(eq(students.id, data.studentId))
+    .returning();
+
+  await db.insert(notifications).values({
+    studentId: data.studentId,
+    title: "Déclaration de bourse non retenue",
+    message: data.adminNote
+      ? `Votre déclaration de bourse n'a pas été retenue. Motif : ${data.adminNote}`
+      : "Votre déclaration de bourse n'a pas été retenue. Contactez l'administration pour plus d'informations.",
+    type: "admission",
+  });
+
+  void sendScholarshipValidatedEmail({
+    firstName: updated.firstName,
+    lastName: updated.lastName,
+    email: updated.email,
+    studentNumber: updated.studentNumber,
+    percent: 0,
+    amountCovered: 0,
+    newRemaining: updated.remainingAmount,
+    refused: true,
+    note: data.adminNote,
+  });
+
+  return updated;
+}
+
+export async function validateScholarship(data: {
+  studentId: number;
+  adminName: string;
+  percent: number;
+  adminNote?: string;
+}) {
+  const percent = Math.max(0, Math.min(100, Math.round(data.percent)));
+  const [student] = await db.select().from(students).where(eq(students.id, data.studentId));
+  if (!student) throw new Error("Étudiant introuvable");
+  if (student.scholarshipStatus !== "declared") throw new Error("Aucune déclaration de bourse en attente pour cet étudiant");
+
+  const scholarshipAmount = Math.round((student.totalAmount * percent) / 100);
+  const paidAmount = student.paidAmount || 0;
+  const newRemaining = Math.max(0, student.totalAmount - paidAmount - scholarshipAmount);
+
+  // Rebuild unpaid schedule lines around the new balance
+  const unpaid = await db
+    .select()
+    .from(paymentSchedules)
+    .where(and(eq(paymentSchedules.studentId, data.studentId), ne(paymentSchedules.status, "paye")));
+  for (const line of unpaid) {
+    await db.delete(paymentSchedules).where(eq(paymentSchedules.id, line.id));
+  }
+
+  if (newRemaining > 0) {
+    const [formation] = await db.select().from(formations).where(eq(formations.id, student.formationId));
+    const n = Math.max(1, formation?.installmentsCount || 4);
+    const base = Math.round(newRemaining / n);
+    for (let i = 1; i <= n; i++) {
+      const isLast = i === n;
+      const amount = isLast ? newRemaining - base * (n - 1) : base;
+      await db.insert(paymentSchedules).values({
+        studentId: data.studentId,
+        title: `Mensualité ${i} — après bourse (${percent}%)`,
+        amount,
+        dueDate: `Mois ${i} de formation`,
+        status: "en_attente",
+      });
+    }
+  }
+
+  const [updated] = await db
+    .update(students)
+    .set({
+      scholarshipStatus: "valide",
+      scholarshipPercent: percent,
+      scholarshipValidatedBy: data.adminName,
+      scholarshipValidatedAt: new Date(),
+      scholarshipAdminNote: data.adminNote || null,
+      remainingAmount: newRemaining,
+    })
+    .where(eq(students.id, data.studentId))
+    .returning();
+
+  await db.insert(notifications).values({
+    studentId: data.studentId,
+    title: "Bourse validée 🎉",
+    message: `Votre bourse (${percent}% des frais) a été validée. Montant couvert : ${scholarshipAmount.toLocaleString("fr-FR")} FCFA. Nouveau solde à payer : ${newRemaining.toLocaleString("fr-FR")} FCFA.`,
+    type: "admission",
+  });
+
+  void sendScholarshipValidatedEmail({
+    firstName: updated.firstName,
+    lastName: updated.lastName,
+    email: updated.email,
+    studentNumber: updated.studentNumber,
+    percent,
+    amountCovered: scholarshipAmount,
+    newRemaining,
+  });
+
+  return updated;
+}
+
+export async function getScholarshipRequests() {
+  await ensureDatabaseSeeded();
+  const rows = await db
+    .select({
+      id: students.id,
+      studentNumber: students.studentNumber,
+      firstName: students.firstName,
+      lastName: students.lastName,
+      email: students.email,
+      phone: students.phone,
+      status: students.status,
+      totalAmount: students.totalAmount,
+      paidAmount: students.paidAmount,
+      remainingAmount: students.remainingAmount,
+      isScholarshipCandidate: students.isScholarshipCandidate,
+      scholarshipStatus: students.scholarshipStatus,
+      scholarshipType: students.scholarshipType,
+      scholarshipProvider: students.scholarshipProvider,
+      scholarshipPercent: students.scholarshipPercent,
+      scholarshipJustificationUrl: students.scholarshipJustificationUrl,
+      scholarshipDeclaredAt: students.scholarshipDeclaredAt,
+      scholarshipValidatedBy: students.scholarshipValidatedBy,
+      scholarshipAdminNote: students.scholarshipAdminNote,
+      formationTitle: formations.title,
+    })
+    .from(students)
+    .leftJoin(formations, eq(students.formationId, formations.id))
+    .where(ne(students.scholarshipStatus, "none"))
+    .orderBy(desc(students.scholarshipDeclaredAt));
+  return rows.map((r) => ({
+    ...r,
+    scholarshipDeclaredAt:
+      r.scholarshipDeclaredAt instanceof Date ? r.scholarshipDeclaredAt.toISOString() : null,
+  }));
 }
 
 export async function getValidatedStudentTalents() {

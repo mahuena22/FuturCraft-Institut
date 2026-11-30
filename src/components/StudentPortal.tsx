@@ -55,6 +55,13 @@ interface StudentData {
     guardianName: string | null;
     guardianPhone: string | null;
     validationNote?: string | null;
+    isScholarshipCandidate?: boolean;
+    scholarshipStatus?: string | null;
+    scholarshipType?: string | null;
+    scholarshipProvider?: string | null;
+    scholarshipPercent?: number | null;
+    scholarshipJustificationUrl?: string | null;
+    scholarshipAdminNote?: string | null;
   };
   formation: {
     id: number;
@@ -151,6 +158,14 @@ export function StudentPortal({
   const [phoneEdit, setPhoneEdit] = useState(data.student.phone);
   const [cityEdit, setCityEdit] = useState(data.student.city || "");
   const [addressEdit, setAddressEdit] = useState(data.student.address || "");
+
+  // Scholarship (bourse) state
+  const [scholarshipOpen, setScholarshipOpen] = useState(false);
+  const [scholarshipType, setScholarshipType] = useState(data.student.scholarshipType || "");
+  const [scholarshipProvider, setScholarshipProvider] = useState(data.student.scholarshipProvider || "");
+  const [scholarshipFile, setScholarshipFile] = useState<File | null>(null);
+  const [isDeclaringScholarship, setIsDeclaringScholarship] = useState(false);
+  const [scholarshipMsg, setScholarshipMsg] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileSaveSuccess, setProfileSaveSuccess] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -273,6 +288,31 @@ setProfileSaveSuccess(true);
       if (res.ok) await reloadStudent();
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const handleDeclareScholarship = async () => {
+    if (!scholarshipType.trim()) {
+      setScholarshipMsg("Veuillez indiquer le type de bourse.");
+      return;
+    }
+    setIsDeclaringScholarship(true);
+    setScholarshipMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("scholarshipType", scholarshipType.trim());
+      if (scholarshipProvider.trim()) fd.append("scholarshipProvider", scholarshipProvider.trim());
+      if (scholarshipFile) fd.append("justification", scholarshipFile);
+      const res = await fetch("/api/student/scholarship", { method: "POST", body: fd });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de la déclaration");
+      setScholarshipOpen(false);
+      setScholarshipMsg("Déclaration envoyée. L'administration va l'examiner.");
+      await reloadStudent();
+    } catch (err: any) {
+      setScholarshipMsg(err?.message || "Erreur lors de la déclaration");
+    } finally {
+      setIsDeclaringScholarship(false);
     }
   };
 
@@ -552,6 +592,120 @@ setProfileSaveSuccess(true);
                 </span>
               </div>
             </div>
+
+            {/* Scholarship (Bourse) block */}
+            {["inscrit", "actif"].includes(data.student.status) &&
+              data.student.scholarshipStatus !== "valide" &&
+              data.student.scholarshipStatus !== "declared" && (
+                <div className="rounded-2xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h3 className="text-base font-bold text-[var(--color-fc-black)]">Bourse / Financement</h3>
+                      <p className="mt-1 text-xs leading-6 text-[var(--color-fc-gray-mid)] max-w-xl">
+                        {data.student.scholarshipStatus === "refuse"
+                          ? data.student.scholarshipAdminNote
+                            ? `Votre précédente déclaration n'a pas été retenue. Motif : ${data.student.scholarshipAdminNote}`
+                            : "Votre précédente déclaration de bourse n'a pas été retenue. Vous pouvez la soumettre à nouveau."
+                          : "Bénéficiaire d'une bourse ? Déclarez-la : l'administration la vérifiera et votre solde à payer sera recalculé automatiquement."}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => { setScholarshipOpen((v) => !v); setScholarshipMsg(null); }}
+                      className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-fc-primary)]"
+                    >
+                      {data.student.scholarshipStatus === "refuse" ? "Redéclarer ma bourse" : "Déclarer ma bourse"}
+                    </button>
+                  </div>
+
+                  {scholarshipMsg && (
+                    <p className="mt-3 text-xs font-semibold text-[var(--color-fc-primary)]">{scholarshipMsg}</p>
+                  )}
+
+                  {scholarshipOpen && (
+                    <div className="mt-5 space-y-4 rounded-xl border border-[var(--color-fc-gray-light)] bg-white p-5">
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Type de bourse *</span>
+                          <input
+                            type="text"
+                            placeholder="ex: Bourse d'excellence, Bourse entreprise..."
+                            value={scholarshipType}
+                            onChange={(e) => setScholarshipType(e.target.value)}
+                            className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none transition-colors focus:border-[var(--color-fc-primary)]"
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Organisme / Sponsor</span>
+                          <input
+                            type="text"
+                            placeholder="ex: Fondation X, Entreprise Y..."
+                            value={scholarshipProvider}
+                            onChange={(e) => setScholarshipProvider(e.target.value)}
+                            className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none transition-colors focus:border-[var(--color-fc-primary)]"
+                          />
+                        </label>
+                      </div>
+                      <label className="block">
+                        <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">
+                          Justificatif (optionnel) — attestation de bourse en PDF ou image
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,application/pdf"
+                          onChange={(e) => setScholarshipFile(e.target.files?.[0] || null)}
+                          className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-2.5 text-xs text-[var(--color-fc-gray-mid)] file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--color-fc-surface)] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[var(--color-fc-primary)]"
+                        />
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => void handleDeclareScholarship()}
+                          disabled={isDeclaringScholarship}
+                          className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-fc-primary)] disabled:opacity-60"
+                        >
+                          {isDeclaringScholarship ? "Envoi en cours..." : "Envoyer ma déclaration"}
+                        </button>
+                        <button
+                          onClick={() => setScholarshipOpen(false)}
+                          className="text-xs font-bold text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+            {data.student.scholarshipStatus === "declared" && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+                <h3 className="text-sm font-bold text-amber-800">Bourse en attente de confirmation</h3>
+                <p className="mt-1 text-xs leading-6 text-amber-700">
+                  Votre déclaration{data.student.scholarshipType ? ` (${data.student.scholarshipType})` : ""} a été transmise à
+                  l&apos;administration. Votre solde sera recalculé automatiquement après confirmation.
+                </p>
+              </div>
+            )}
+
+            {data.student.scholarshipStatus === "valide" && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-emerald-800">
+                      Bourse validée — {data.student.scholarshipPercent ?? 0}% des frais couverts
+                    </h3>
+                    <p className="mt-1 text-xs leading-6 text-emerald-700">
+                      Montant couvert :{" "}
+                      <strong>
+                        {Math.round(((data.student.totalAmount || 0) * (data.student.scholarshipPercent ?? 0)) / 100).toLocaleString("fr-FR")} FCFA
+                      </strong>{" "}
+                      • Nouveau solde à payer :{" "}
+                      <strong>{(data.student.remainingAmount || 0).toLocaleString("fr-FR")} FCFA</strong>
+                      {data.student.scholarshipAdminNote ? ` • Note : ${data.student.scholarshipAdminNote}` : ""}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Recent Notifications & Quick Actions Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

@@ -19,6 +19,7 @@ export const formations = pgTable("formations", {
   shortDescription: text("short_description").notNull(),
   fullDescription: text("full_description").notNull(),
   duration: text("duration").notNull(),
+  durationMonths: integer("duration_months"), // numeric duration for fee rules (null = unknown)
   level: text("level").notNull(),
   price: integer("price").notNull(), // FCFA
   registrationFee: integer("registration_fee").notNull(), // FCFA
@@ -86,6 +87,17 @@ export const students = pgTable("students", {
   totalAmount: integer("total_amount").notNull().default(0),
   paidAmount: integer("paid_amount").notNull().default(0),
   remainingAmount: integer("remaining_amount").notNull().default(0),
+  // Scholarship (bourse) workflow
+  isScholarshipCandidate: boolean("is_scholarship_candidate").notNull().default(false), // checked at registration
+  scholarshipStatus: text("scholarship_status").notNull().default("none"), // 'none' | 'declared' | 'valide' | 'refuse'
+  scholarshipType: text("scholarship_type"), // e.g. "Bourse d'excellence", "Bourse entreprise"
+  scholarshipProvider: text("scholarship_provider"), // organism / sponsor
+  scholarshipPercent: integer("scholarship_percent"), // % of total covered, set by admin on validation
+  scholarshipJustificationUrl: text("scholarship_justification_url"),
+  scholarshipDeclaredAt: timestamp("scholarship_declared_at"),
+  scholarshipValidatedBy: text("scholarship_validated_by"),
+  scholarshipValidatedAt: timestamp("scholarship_validated_at"),
+  scholarshipAdminNote: text("scholarship_admin_note"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

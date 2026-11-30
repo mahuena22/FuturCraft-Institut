@@ -173,3 +173,67 @@ export async function sendPartnershipEmail(params: {
     console.error("[email] échec alerte partenariat:", e)
   );
 }
+
+export async function sendScholarshipDeclaredEmail(params: {
+  firstName: string;
+  lastName: string;
+  studentNumber: string;
+  scholarshipType: string;
+  scholarshipProvider?: string;
+  hasJustification: boolean;
+}) {
+  const providerLine = params.scholarshipProvider
+    ? `<li><strong>Organisme :</strong> ${params.scholarshipProvider}</li>`
+    : "";
+  const html = layout(
+    "Nouvelle déclaration de bourse",
+    `<p>🎓 <strong>${params.firstName} ${params.lastName}</strong> (matricule ${params.studentNumber}) a déclaré une bourse :</p>
+     <ul>
+       <li><strong>Type :</strong> ${params.scholarshipType}</li>
+       ${providerLine}
+       <li><strong>Justificatif :</strong> ${params.hasJustification ? "fourni (à consulter dans l'admin)" : "non fourni"}</li>
+     </ul>
+     <p><a href="https://futurcraft.bj/admin" style="color:#125195;font-weight:700;">Confirmer la bourse dans l'administration →</a></p>
+     <p><em>À la confirmation, l'échéancier et le solde restant de l'étudiant seront recalculés automatiquement.</em></p>`
+  );
+  void sendEmail({
+    to: INTERNAL_EMAIL,
+    subject: `[FuturCraft] Bourse déclarée — ${params.firstName} ${params.lastName}`,
+    html,
+  }).catch((e) => console.error("[email] échec alerte bourse:", e));
+}
+
+export async function sendScholarshipValidatedEmail(params: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  studentNumber: string;
+  percent: number;
+  amountCovered: number;
+  newRemaining: number;
+  refused?: boolean;
+  note?: string;
+}) {
+  const refused = Boolean(params.refused);
+  const html = layout(
+    refused ? "Déclaration de bourse non retenue" : "Votre bourse a été validée",
+    refused
+      ? `<p>Bonjour ${params.firstName},</p>
+         <p>Votre déclaration de bourse n'a pas été retenue${params.note ? ` — Motif : ${params.note}` : ""}.</p>
+         <p>Contactez l'administration pour plus d'informations.</p>`
+      : `<p>Bonjour ${params.firstName},</p>
+         <p>Bonne nouvelle ! Votre bourse (${params.percent}% des frais) a été validée par l'administration.</p>
+         <ul>
+           <li><strong>Montant couvert :</strong> ${params.amountCovered.toLocaleString("fr-FR")} FCFA</li>
+           <li><strong>Nouveau solde à payer :</strong> ${params.newRemaining.toLocaleString("fr-FR")} FCFA</li>
+         </ul>
+         <p>Votre échéancier de paiement a été mis à jour automatiquement dans votre espace étudiant.</p>`
+  );
+  void sendEmail({
+    to: params.email,
+    subject: refused
+      ? `[FuturCraft] Votre déclaration de bourse — ${params.studentNumber}`
+      : `[FuturCraft] Bourse validée (${params.percent}%) — ${params.studentNumber}`,
+    html,
+  }).catch((e) => console.error("[email] échec email bourse étudiant:", e));
+}

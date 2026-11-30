@@ -66,6 +66,7 @@ export async function POST(req: NextRequest) {
       guardianPhone: body.guardianPhone,
       guardianRelation: body.guardianRelation,
       residenceCountry: body.residenceCountry,
+      isScholarshipCandidate: body.scholarshipCandidate === true || body.scholarshipCandidate === "true" || body.scholarshipCandidate === "on",
     });
 
     // Optional avatar upload (if provided)
