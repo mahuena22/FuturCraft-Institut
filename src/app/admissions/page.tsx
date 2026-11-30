@@ -46,7 +46,7 @@ export default async function AdmissionsPage() {
     {
       num: "03",
       title: "Validation & Paiement",
-      desc: "Réglez vos frais d'inscription (25 000 FCFA) par MoMo, Moov Money ou au guichet pour réserver votre place.",
+      desc: "Réglez vos frais d'inscription (10 000 FCFA pour les formations de 3 mois ou moins, 40 000 FCFA au-delà) par MoMo, Moov Money ou au guichet pour réserver votre place.",
       icon: CreditCard,
       color: "var(--color-fc-light)",
       highlight: "Paiement sécurisé",
