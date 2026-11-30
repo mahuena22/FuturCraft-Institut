@@ -1,0 +1,41 @@
+{
+  "nav": {
+    "formations": "Programs",
+    "admissions": "Admissions",
+    "vie": "Life at FuturCraft",
+    "projets": "Projects",
+    "entreprises": "Companies",
+    "institut": "The Institute",
+    "faq": "FAQ",
+    "contact": "Contact",
+    "monEspace": "My Space",
+    "candidater": "Apply"
+  },
+  "hero": {
+    "title": "Learn a trade.",
+    "subtitle": "Build your place.",
+    "description": "Hands-on training in development, AI, design, audiovisual and digital careers. We learn by doing, with real projects and close mentoring.",
+    "cta": "Discover programs",
+    "ctaSecondary": "Talk to an advisor"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "search": "Search",
+    "filter": "Filter",
+    "all": "All"
+  },
+  "footer": {
+    "rights": "All rights reserved",
+    "about": "Hands-on training institute for digital careers in Abomey-Calavi."
+  }
+}

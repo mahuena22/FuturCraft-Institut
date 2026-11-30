@@ -1,0 +1,41 @@
+{
+  "nav": {
+    "formations": "Formations",
+    "admissions": "Admissions",
+    "vie": "Vie à FuturCraft",
+    "projets": "Projets",
+    "entreprises": "Entreprises",
+    "institut": "L'Institut",
+    "faq": "FAQ",
+    "contact": "Contact",
+    "monEspace": "Mon Espace",
+    "candidater": "Candidater"
+  },
+  "hero": {
+    "title": "Apprends un métier.",
+    "subtitle": "Construis ta place.",
+    "description": "Des formations pratiques en développement, IA, design, audiovisuel et métiers du digital. On apprend en faisant, avec des projets réels et un accompagnement de proximité.",
+    "cta": "Découvrir les formations",
+    "ctaSecondary": "Parler à un conseiller"
+  },
+  "common": {
+    "loading": "Chargement...",
+    "error": "Une erreur est survenue",
+    "submit": "Envoyer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "close": "Fermer",
+    "back": "Retour",
+    "next": "Suivant",
+    "previous": "Précédent",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "all": "Tous"
+  },
+  "footer": {
+    "rights": "Tous droits réservés",
+    "about": "Institut de formation pratique aux métiers du numérique à Abomey-Calavi."
+  }
+}

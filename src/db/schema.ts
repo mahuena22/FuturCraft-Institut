@@ -83,6 +83,7 @@ export const students = pgTable("students", {
   validatedAt: timestamp("validated_at"),
   skills: text("skills"), // JSON string array of competencies e.g. ["React", "TypeScript"]
   moduleProgress: text("module_progress"), // JSON { moduleNumber: "done"|"in_progress" }
+  badges: text("badges"), // JSON array of badge keys e.g. ["first_payment", "module_1_done"]
   professionalStatus: text("professional_status"), // e.g. "À la recherche d'un stage", "Disponible immédiatement", "À la recherche d'une alternance"
   customFormation: text("custom_formation"), // allows admin to type custom formation followed by student
   totalAmount: integer("total_amount").notNull().default(0),

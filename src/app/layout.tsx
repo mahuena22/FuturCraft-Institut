@@ -7,6 +7,7 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ToastProvider } from "@/components/Toast";
+import { I18nProvider } from "@/lib/i18n/provider";
 import { Analytics } from "@/lib/analytics";
 
 
@@ -133,6 +134,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Suspense fallback={null}>
           <Analytics />
         </Suspense>
+        <I18nProvider>
         <ToastProvider>
           <a
             href="#contenu"
@@ -151,6 +153,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </div>
           </div>
         </ToastProvider>
+        </I18nProvider>
         <Script
           id="sw-register"
           strategy="afterInteractive"
