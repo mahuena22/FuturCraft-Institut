@@ -7,7 +7,7 @@
   getBlogArticles,
 } from "@/lib/data-service";
 import loadDynamic from "next/dynamic";
-const AdminPortal = loadDynamic(() => import("@/components/AdminPortal").then((m) => m.AdminPortal), { ssr: false, loading: () => <div className="p-12 text-center text-[var(--color-fc-gray-mid)]">Chargement...</div> });
+const AdminPortal = loadDynamic(() => import("@/components/AdminPortal").then((m) => m.AdminPortal), { loading: () => <div className="p-12 text-center text-[var(--color-fc-gray-mid)]">Chargement...</div> });
 import { AdminLogin } from "@/components/AdminLogin";
 import { isAuthenticated } from "@/lib/auth";
 import { db } from "@/db";

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { getStudentById } from "@/lib/data-service";
 import { getStudentSession, destroyStudentSession } from "@/lib/student-auth";
 import loadDynamic from "next/dynamic";
-const StudentPortal = loadDynamic(() => import("@/components/StudentPortal").then((m) => m.StudentPortal), { ssr: false, loading: () => <div className="p-12 text-center text-[var(--color-fc-gray-mid)]">Chargement...</div> });
+const StudentPortal = loadDynamic(() => import("@/components/StudentPortal").then((m) => m.StudentPortal), { loading: () => <div className="p-12 text-center text-[var(--color-fc-gray-mid)]">Chargement...</div> });
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";

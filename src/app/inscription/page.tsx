@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getFormations } from "@/lib/data-service";
 import loadDynamic from "next/dynamic";
-const InscriptionWizard = loadDynamic(() => import("@/components/InscriptionWizard").then((m) => m.InscriptionWizard), { ssr: false, loading: () => <div className="p-12 text-center text-[var(--color-fc-gray-mid)]">Chargement du formulaire...</div> });
+const InscriptionWizard = loadDynamic(() => import("@/components/InscriptionWizard").then((m) => m.InscriptionWizard), { loading: () => <div className="p-12 text-center text-[var(--color-fc-gray-mid)]">Chargement du formulaire...</div> });
 import { ShieldCheck, Headphones, Hash } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 
