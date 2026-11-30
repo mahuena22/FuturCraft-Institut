@@ -166,6 +166,7 @@ export function StudentPortal({
   const [scholarshipFile, setScholarshipFile] = useState<File | null>(null);
   const [isDeclaringScholarship, setIsDeclaringScholarship] = useState(false);
   const [scholarshipMsg, setScholarshipMsg] = useState<string | null>(null);
+  const [fedapayLoading, setFedapayLoading] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileSaveSuccess, setProfileSaveSuccess] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -288,6 +289,28 @@ setProfileSaveSuccess(true);
       if (res.ok) await reloadStudent();
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const handleFedapayPayment = async (amount: number, scheduleId?: number) => {
+    setFedapayLoading(true);
+    try {
+      const res = await fetch("/api/payments/fedapay/initiate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount, scheduleId }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de l'initiation du paiement");
+      if (d.paymentUrl) {
+        window.location.href = d.paymentUrl;
+      } else {
+        throw new Error("URL de paiement manquante");
+      }
+    } catch (err: any) {
+      alert(err?.message || "Erreur lors du paiement en ligne");
+    } finally {
+      setFedapayLoading(false);
     }
   };
 
@@ -802,17 +825,26 @@ setProfileSaveSuccess(true);
               </div>
 
               {remaining > 0 && (
-                <button
-                  onClick={() => {
-                    setSelectedScheduleId(nextPendingSchedule?.id || null);
-                    setPaymentAmount(nextPendingSchedule?.amount || 50000);
-                    setShowPaymentModal(true);
-                  }}
-                  className="px-5 py-2.5 rounded-xl font-bold text-xs text-white bg-[var(--color-fc-deep)] hover:bg-[var(--color-fc-primary)]  shadow-blue-600/20 transition-all flex items-center gap-2 self-start sm:self-auto"
-                >
-                  <CreditCard className="w-4 h-4" />
-                  <span>Payer une mensualité</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                  <button
+                    onClick={() => {
+                      setSelectedScheduleId(nextPendingSchedule?.id || null);
+                      setPaymentAmount(nextPendingSchedule?.amount || 50000);
+                      setShowPaymentModal(true);
+                    }}
+                    className="px-5 py-2.5 rounded-xl font-bold text-xs text-white bg-[var(--color-fc-deep)] hover:bg-[var(--color-fc-primary)]  shadow-blue-600/20 transition-all flex items-center gap-2"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    <span>Payer une mensualité</span>
+                  </button>
+                  <button
+                    onClick={() => void handleFedapayPayment(nextPendingSchedule?.amount || 50000, nextPendingSchedule?.id)}
+                    disabled={fedapayLoading}
+                    className="px-5 py-2.5 rounded-xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20 transition-all flex items-center gap-2 disabled:opacity-60"
+                  >
+                    {fedapayLoading ? "Redirection..." : (<><CreditCard className="w-4 h-4" /><span>Payer en ligne (Fedapay)</span></>)}
+                  </button>
+                </div>
               )}
             </div>
 
