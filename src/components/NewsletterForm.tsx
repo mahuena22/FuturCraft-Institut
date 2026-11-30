@@ -8,15 +8,33 @@ export function NewsletterForm() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function handleSubmit(e: FormEvent) {
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const value = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
       setError("Veuillez saisir une adresse email valide.");
       return;
     }
+    setSubmitting(true);
     setError(null);
-    setSubmitted(true);
+    try {
+      const res = await fetch("/api/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: value, source: "newsletter-form" }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || "Erreur lors de l'inscription");
+      }
+      setSubmitted(true);
+    } catch (err: any) {
+      setError(err?.message || "Une erreur est survenue. Réessayez.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (submitted) {
@@ -52,10 +70,10 @@ export function NewsletterForm() {
       </div>
       <button
         type="submit"
-        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--color-fc-cyan)] px-5 py-3 text-sm font-bold text-[var(--color-fc-deep)] shadow-lg shadow-black/15 transition-all hover:-translate-y-0.5 hover:bg-white"
+        disabled={submitting}
+        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--color-fc-cyan)] px-5 py-3 text-sm font-bold text-[var(--color-fc-deep)] shadow-lg shadow-black/15 transition-all hover:-translate-y-0.5 hover:bg-white disabled:opacity-60"
       >
-        <Send className="w-4 h-4" />
-        <span>Recevoir la brochure</span>
+        {submitting ? "Envoi..." : (<><Send className="w-4 h-4" /><span>Recevoir la brochure</span></>)}
       </button>
       {error && <p className="text-xs text-rose-400 sm:absolute sm:-bottom-5">{error}</p>}
     </form>

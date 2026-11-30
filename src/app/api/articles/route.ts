@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getBlogArticles, createBlogArticle } from "@/lib/data-service";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, getAdminName } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 
 function revalidateBlog(slug?: string) {
   try {
@@ -51,6 +52,9 @@ export async function POST(req: NextRequest) {
     });
 
     revalidateBlog(article?.slug);
+
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    void logAudit({ actor: getAdminName(), action: "create_article", targetType: "article", targetId: article?.slug, details: title, ip });
 
     return NextResponse.json({ success: true, article }, { status: 201 });
   } catch (error) {

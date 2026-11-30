@@ -201,7 +201,7 @@ export function AdminPortal({
   const [admissions, setAdmissions] = useState<AdmissionItem[]>([]);
 
   const [currentRole, setCurrentRole] = useState<"super_admin" | "agent" | "financier">("super_admin");
-  const [activeTab, setActiveTab] = useState<"dashboard" | "validations" | "etudiants" | "paiements" | "formations" | "articles" | "projects" | "roles" | "partenariats" | "rappels" | "bourses">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "validations" | "etudiants" | "paiements" | "formations" | "articles" | "projects" | "roles" | "partenariats" | "rappels" | "bourses" | "audit">("dashboard");
 
   const router = useRouter();
 
@@ -298,6 +298,21 @@ export function AdminPortal({
   const [scholarshipActionNote, setScholarshipActionNote] = useState("");
   const [scholarshipBusy, setScholarshipBusy] = useState(false);
 
+  // ===== Audit logs =====
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [auditLoaded, setAuditLoaded] = useState(false);
+  const loadAuditLogs = async () => {
+    try {
+      const res = await fetch("/api/admin/audit?limit=100");
+      if (!res.ok) return;
+      const d = await res.json();
+      setAuditLogs(Array.isArray(d) ? d : []);
+      setAuditLoaded(true);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const pendingScholarships = scholarships.filter((s) => s.scholarshipStatus === "declared").length;
 
   const loadScholarships = async () => {
@@ -330,7 +345,7 @@ export function AdminPortal({
       if (!res.ok) throw new Error(d.error || "Erreur lors du traitement");
       window.alert(
         scholarshipAction.mode === "validate"
-          ? "Bourse validée. L'échéancier et le solde ont été recalculés."
+          ? "Bourse validée. L&apos;échéancier et le solde ont été recalculés."
           : "Déclaration de bourse refusée."
       );
       setScholarshipAction(null);
@@ -611,7 +626,7 @@ export function AdminPortal({
 
   // Delete article
   const handleDeleteArticle = async (article: ArticleItem) => {
-    if (!window.confirm(`Supprimer l'article « ${article.title} » ?`)) return;
+    if (!window.confirm(`Supprimer l&apos;article « ${article.title} » ?`)) return;
     try {
       const res = await fetch(`/api/articles/${article.slug}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Erreur suppression");
@@ -883,6 +898,18 @@ export function AdminPortal({
           </button>
 
           <button
+            onClick={() => { setActiveTab("audit"); if (!auditLoaded) void loadAuditLogs(); }}
+            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
+              activeTab === "audit"
+                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
+                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>Audit</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("etudiants")}
             className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === "etudiants"
@@ -1140,7 +1167,7 @@ export function AdminPortal({
           </div>
         )}
 
-        {/* 31. TAB VALIDATIONS D'ADMISSION */}
+        {/* 31. TAB VALIDATIONS D&apos;ADMISSION */}
         {activeTab === "validations" && (
           <div className="space-y-6 animate-in fade-in duration-200">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1464,9 +1491,64 @@ export function AdminPortal({
           </div>
         )}
 
+        {/* TAB AUDIT LOG */}
+        {activeTab === "audit" && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-black text-[var(--color-fc-black)]">Journal d&apos;audit</h2>
+              <button onClick={() => void loadAuditLogs()} className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)] hover:border-[var(--color-fc-primary)]/30">
+                <RefreshCw className="w-3.5 h-3.5" /> Actualiser
+              </button>
+            </div>
+            <div className="rounded-2xl border border-[var(--color-fc-gray-light)] bg-white overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[var(--color-fc-deep)] text-white">
+                    <tr>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Acteur</th>
+                      <th className="px-4 py-3">Action</th>
+                      <th className="px-4 py-3">Cible</th>
+                      <th className="px-4 py-3">Détails</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--color-fc-gray-light)]">
+                    {auditLogs.length === 0 ? (
+                      <tr><td colSpan={5} className="px-4 py-8 text-center text-[var(--color-fc-gray-mid)]">Aucun événement.</td></tr>
+                    ) : auditLogs.map((l: any) => (
+                      <tr key={l.id} className="hover:bg-[var(--color-fc-bg)]">
+                        <td className="px-4 py-2 whitespace-nowrap">{l.created_at ? new Date(l.created_at).toLocaleString("fr-FR") : "—"}</td>
+                        <td className="px-4 py-2">{l.actor}</td>
+                        <td className="px-4 py-2 font-semibold">{l.action}</td>
+                        <td className="px-4 py-2">{l.target_type ? `${l.target_type} #${l.target_id || ""}` : "—"}</td>
+                        <td className="px-4 py-2 max-w-xs truncate">{l.details || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* 26 & 30. TAB GESTION DES ÉTUDIANTS */}
         {activeTab === "etudiants" && (
           <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Exports */}
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/api/admin/export?kind=students"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)] hover:border-[var(--color-fc-primary)]/30"
+              >
+                <Download className="w-3.5 h-3.5" /> Exporter étudiants (CSV)
+              </a>
+              <a
+                href="/api/admin/export?kind=payments"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)] hover:border-[var(--color-fc-primary)]/30"
+              >
+                <Download className="w-3.5 h-3.5" /> Exporter paiements (CSV)
+              </a>
+            </div>
             {/* Header + Add Student button */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
@@ -2261,7 +2343,7 @@ export function AdminPortal({
                   disabled={isRecordingPayment}
                   className="w-full py-3 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md transition-all disabled:opacity-50"
                 >
-                  {isRecordingPayment ? "Enregistrement..." : "Valider l'encaissement et générer le reçu"}
+                  {isRecordingPayment ? "Enregistrement..." : "Valider l&apos;encaissement et générer le reçu"}
                 </button>
               </div>
             </form>
@@ -2373,7 +2455,7 @@ export function AdminPortal({
         </div>
       )}
 
-      {/* MODAL: CHANGER LE STATUT D'UN ÉTUDIANT */}
+      {/* MODAL: CHANGER LE STATUT D&apos;UN ÉTUDIANT */}
       {selectedStudentForStatus && (
         <div className="fixed inset-0 z-50 bg-[var(--color-fc-deep)]/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl border border-[var(--color-fc-gray-light)] max-w-sm w-full p-6  space-y-4 animate-in zoom-in-95 duration-200">
@@ -2434,8 +2516,8 @@ export function AdminPortal({
             </h3>
             <p className="text-xs text-[var(--color-fc-gray-mid)] text-center leading-relaxed">
               {validationAction === "validate"
-                ? "Le compte sera activé, une notification sera envoyée à l'étudiant et son profil apparaîtra sur la page Entreprises."
-                : "Le compte restera fermé et l'étudiant sera notifié de la décision."}
+                ? "Le compte sera activé, une notification sera envoyée à l&apos;étudiant et son profil apparaîtra sur la page Entreprises."
+                : "Le compte restera fermé et l&apos;étudiant sera notifié de la décision."}
             </p>
 
             <div className="space-y-2">
@@ -2758,7 +2840,7 @@ export function AdminPortal({
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-[var(--color-fc-black)] flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[var(--color-fc-primary)]" />
-                <span>{editingArticle ? "Modifier l'article" : "Nouvel article de blog"}</span>
+                <span>{editingArticle ? "Modifier l&apos;article" : "Nouvel article de blog"}</span>
               </h3>
               <button
                 onClick={() => setArticleModalOpen(false)}
@@ -2863,7 +2945,7 @@ export function AdminPortal({
                   type="submit"
                   className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-[var(--color-fc-deep)] hover:bg-[var(--color-fc-primary)] transition-all"
                 >
-                  {editingArticle ? "Enregistrer les modifications" : "Publier l'article"}
+                  {editingArticle ? "Enregistrer les modifications" : "Publier l&apos;article"}
                 </button>
                 <button
                   type="button"

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, getAdminName } from "@/lib/auth";
 import { getScholarshipRequests, validateScholarship, refuseScholarship } from "@/lib/data-service";
+import { logAudit } from "@/lib/audit";
 
 export async function GET() {
   const denied = await requireAuth();
@@ -35,6 +36,8 @@ export async function PATCH(req: NextRequest) {
         percent: p,
         adminNote: typeof note === "string" ? note.trim() : undefined,
       });
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+      void logAudit({ actor: getAdminName(), action: "validate_scholarship", targetType: "student", targetId: studentId, details: `${p}%${note ? " — " + note : ""}`, ip });
       return NextResponse.json({ success: true, student });
     }
 
@@ -43,6 +46,8 @@ export async function PATCH(req: NextRequest) {
       adminName: getAdminName(),
       adminNote: typeof note === "string" ? note.trim() : undefined,
     });
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    void logAudit({ actor: getAdminName(), action: "refuse_scholarship", targetType: "student", targetId: studentId, details: note || undefined, ip });
     return NextResponse.json({ success: true, student });
   } catch (error: any) {
     console.error("PATCH /api/admin/scholarships error:", error);

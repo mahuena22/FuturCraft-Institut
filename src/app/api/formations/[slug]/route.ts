@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { updateFormation } from "@/lib/data-service";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, getAdminName } from "@/lib/auth";
 import { revalidateFormationPages } from "@/lib/revalidate";
+import { logAudit } from "@/lib/audit";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const denied = await requireAuth();
@@ -30,6 +31,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
       return NextResponse.json({ error: "Formation introuvable" }, { status: 404 });
     }
     revalidateFormationPages(slug);
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    void logAudit({ actor: getAdminName(), action: "update_formation", targetType: "formation", targetId: slug, details: JSON.stringify(patch), ip });
     return NextResponse.json({ success: true, formation: row });
   } catch (error) {
     console.error("PATCH /api/formations/[slug] error:", error);

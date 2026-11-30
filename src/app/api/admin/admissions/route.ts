@@ -4,6 +4,7 @@ import { students, formations } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth, getAdminName } from "@/lib/auth";
 import { validateStudent, rejectStudent } from "@/lib/data-service";
+import { logAudit } from "@/lib/audit";
 
 // GET /api/admin/admissions - list all students with formation for the admissions dashboard
 export async function GET() {
@@ -60,6 +61,16 @@ export async function PATCH(req: NextRequest) {
       action === "validate"
         ? await validateStudent(Number(studentId), getAdminName(), note)
         : await rejectStudent(Number(studentId), getAdminName(), note);
+
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    void logAudit({
+      actor: getAdminName(),
+      action: action === "validate" ? "validate_student" : "reject_student",
+      targetType: "student",
+      targetId: studentId,
+      details: note ? `Note: ${note}` : undefined,
+      ip,
+    });
 
     return NextResponse.json({ success: true, student: result });
   } catch (error) {

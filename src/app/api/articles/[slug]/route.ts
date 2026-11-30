@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getBlogArticleBySlug, updateBlogArticle, deleteBlogArticle } from "@/lib/data-service";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, getAdminName } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 
 function revalidateBlog(slug?: string) {
   try {
@@ -57,6 +58,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
     }
     revalidateBlog(slug);
     revalidateBlog(row.slug);
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    void logAudit({ actor: getAdminName(), action: "update_article", targetType: "article", targetId: slug, details: JSON.stringify(patch), ip });
     return NextResponse.json({ success: true, article: row });
   } catch (error) {
     console.error("PATCH /api/articles/[slug] error:", error);
@@ -71,6 +74,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const { slug } = await params;
     await deleteBlogArticle(slug);
     revalidateBlog(slug);
+    void logAudit({ actor: getAdminName(), action: "delete_article", targetType: "article", targetId: slug });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("DELETE /api/articles/[slug] error:", error);
