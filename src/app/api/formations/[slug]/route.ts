@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { updateFormation } from "@/lib/data-service";
 import { requireAuth } from "@/lib/auth";
+import { revalidateFormationPages } from "@/lib/revalidate";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const denied = await requireAuth();
@@ -28,6 +29,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
     if (!row) {
       return NextResponse.json({ error: "Formation introuvable" }, { status: 404 });
     }
+    revalidateFormationPages(slug);
     return NextResponse.json({ success: true, formation: row });
   } catch (error) {
     console.error("PATCH /api/formations/[slug] error:", error);

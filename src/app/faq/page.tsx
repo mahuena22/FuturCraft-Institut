@@ -3,7 +3,7 @@ import { HelpCircle, ArrowRight } from "lucide-react";
 import { PageIntro } from "@/components/PageIntro";
 import { FAQAccordion } from "@/components/FAQAccordion";
 
-export const revalidate = 3600;
+export const revalidate = 300;
 export const metadata = {
   title: "FAQ | FuturCraft Institut Bénin",
   description:

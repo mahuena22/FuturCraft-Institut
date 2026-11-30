@@ -30,6 +30,8 @@ import { OrientationQuiz } from "@/components/OrientationQuiz";
 import { SectionHeading } from "@/components/SectionHeading";
 import { formatTrainingPrice } from "@/lib/format-training-price";
 
+export const revalidate = 300;
+
 const formatPrice = (price: number) =>
     new Intl.NumberFormat("fr-FR").format(price).replace(/\u202f/g, " ");
 
