@@ -294,6 +294,12 @@ export function AdminPortal({
   const [scholarships, setScholarships] = useState<ScholarshipItem[]>([]);
   const [scholarshipsLoaded, setScholarshipsLoaded] = useState(false);
   const [scholarshipAction, setScholarshipAction] = useState<{ item: ScholarshipItem; mode: "validate" | "refuse" } | null>(null);
+
+  // Direct reduction (apply without prior declaration)
+  const [reductionTarget, setReductionTarget] = useState<{ id: number; firstName: string; lastName: string; totalAmount: number; paidAmount: number; remainingAmount: number; formationTitle: string | null } | null>(null);
+  const [reductionPercent, setReductionPercent] = useState("30");
+  const [reductionNote, setReductionNote] = useState("");
+  const [reductionBusy, setReductionBusy] = useState(false);
   const [scholarshipPercent, setScholarshipPercent] = useState("50");
   const [scholarshipActionNote, setScholarshipActionNote] = useState("");
   const [scholarshipBusy, setScholarshipBusy] = useState(false);
@@ -327,6 +333,11 @@ export function AdminPortal({
     }
   };
 
+  useEffect(() => {
+    const t = setTimeout(() => void loadScholarships(), 0);
+    return () => clearTimeout(t);
+  }, []);
+
   const handleScholarshipAction = async () => {
     if (!scholarshipAction) return;
     setScholarshipBusy(true);
@@ -355,6 +366,38 @@ export function AdminPortal({
       window.alert(e?.message || "Erreur");
     } finally {
       setScholarshipBusy(false);
+    }
+  };
+
+  const handleApplyReduction = async () => {
+    if (!reductionTarget) return;
+    const p = Number(reductionPercent);
+    if (!Number.isFinite(p) || p < 0 || p > 100) {
+      window.alert("Pourcentage invalide (0 à 100)");
+      return;
+    }
+    setReductionBusy(true);
+    try {
+      const res = await fetch("/api/admin/scholarships", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          studentId: reductionTarget.id,
+          action: "apply",
+          percent: p,
+          note: reductionNote.trim() || undefined,
+        }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de l'application de la réduction");
+      window.alert("Réduction appliquée. L'échéancier et le solde ont été recalculés.");
+      setReductionTarget(null);
+      setReductionNote("");
+      await loadScholarships();
+    } catch (e: any) {
+      window.alert(e?.message || "Erreur");
+    } finally {
+      setReductionBusy(false);
     }
   };
 
@@ -1009,6 +1052,26 @@ export function AdminPortal({
         {/* 29. TAB DASHBOARD */}
         {activeTab === "dashboard" && (
           <div className="space-y-6 animate-in fade-in duration-200">
+            {/* Pending scholarship declarations banner */}
+            {pendingScholarships > 0 && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-amber-800">
+                    {pendingScholarships} déclaration{pendingScholarships > 1 ? "s" : ""} de bourse en attente de confirmation
+                  </p>
+                  <p className="text-xs text-amber-700 mt-1">
+                    Des étudiants ont déclaré une bourse. Confirmez-les pour appliquer la réduction et recalculer le solde.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setActiveTab("bourses")}
+                  className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-amber-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-amber-700"
+                >
+                  Traiter les bourses
+                </button>
+              </div>
+            )}
+
             {/* KPI Cards Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               <div className="bg-white p-6 rounded-2xl border border-[var(--color-fc-gray-light)]  space-y-1">
@@ -1267,6 +1330,7 @@ export function AdminPortal({
                         <th className="py-3 px-4">Formation</th>
                         <th className="py-3 px-4">Statut</th>
                         <th className="py-3 px-4">Note</th>
+                        <th className="py-3 px-4 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--color-fc-gray-light)]">
@@ -1300,6 +1364,26 @@ export function AdminPortal({
                             </td>
                             <td className="py-3 px-4 text-[var(--color-fc-gray-mid)] italic max-w-[220px]">
                               {a.validationNote || "—"}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              {["inscrit", "actif"].includes(a.status) && (
+                                <button
+                                  onClick={() =>
+                                    setReductionTarget({
+                                      id: a.id,
+                                      firstName: a.firstName,
+                                      lastName: a.lastName,
+                                      totalAmount: (a as any).totalAmount || 0,
+                                      paidAmount: (a as any).paidAmount || 0,
+                                      remainingAmount: (a as any).remainingAmount || 0,
+                                      formationTitle: a.formationTitle || null,
+                                    })
+                                  }
+                                  className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[var(--color-fc-primary)] hover:bg-[var(--color-fc-deep)] transition-colors"
+                                >
+                                  Bourse / Réduction
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -2959,6 +3043,75 @@ export function AdminPortal({
           </div>
         </div>
       )}
+
+      {reductionTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setReductionTarget(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-bold text-[var(--color-fc-black)]">Appliquer une réduction (bourse)</h3>
+            <p className="mt-1 text-xs text-[var(--color-fc-gray-mid)]">
+              {reductionTarget.firstName} {reductionTarget.lastName} — {reductionTarget.formationTitle || "—"} • Total :{" "}
+              {(reductionTarget.totalAmount || 0).toLocaleString("fr-FR")} FCFA • Payé :{" "}
+              {(reductionTarget.paidAmount || 0).toLocaleString("fr-FR")} FCFA • Reste :{" "}
+              {(reductionTarget.remainingAmount || 0).toLocaleString("fr-FR")} FCFA
+            </p>
+
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Pourcentage de réduction (%) *</span>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={reductionPercent}
+                onChange={(e) => setReductionPercent(e.target.value)}
+                className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]"
+              />
+              <span className="mt-2 block text-[11px] text-[var(--color-fc-gray-mid)]">
+                Montant couvert :{" "}
+                <strong>
+                  {Math.round(((reductionTarget.totalAmount || 0) * (Number(reductionPercent) || 0)) / 100).toLocaleString("fr-FR")} FCFA
+                </strong>{" "}
+                • Nouveau solde :{" "}
+                <strong>
+                  {Math.max(
+                    0,
+                    (reductionTarget.totalAmount || 0) -
+                      (reductionTarget.paidAmount || 0) -
+                      Math.round(((reductionTarget.totalAmount || 0) * (Number(reductionPercent) || 0)) / 100)
+                  ).toLocaleString("fr-FR")}{" "}
+                  FCFA
+                </strong>
+              </span>
+            </label>
+
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Note pour l&apos;étudiant (optionnel)</span>
+              <textarea
+                rows={3}
+                value={reductionNote}
+                onChange={(e) => setReductionNote(e.target.value)}
+                className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]"
+              />
+            </label>
+
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button
+                onClick={() => setReductionTarget(null)}
+                className="rounded-xl border border-[var(--color-fc-gray-light)] px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)]"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => void handleApplyReduction()}
+                disabled={reductionBusy}
+                className="rounded-xl bg-[var(--color-fc-deep)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)] disabled:opacity-60"
+              >
+                {reductionBusy ? "Traitement..." : "Appliquer la réduction"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

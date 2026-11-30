@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, getAdminName } from "@/lib/auth";
-import { getScholarshipRequests, validateScholarship, refuseScholarship } from "@/lib/data-service";
+import { getScholarshipRequests, validateScholarship, refuseScholarship, applyScholarshipDirectly } from "@/lib/data-service";
 import { logAudit } from "@/lib/audit";
 
 export async function GET() {
@@ -38,6 +38,22 @@ export async function PATCH(req: NextRequest) {
       });
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
       void logAudit({ actor: getAdminName(), action: "validate_scholarship", targetType: "student", targetId: studentId, details: `${p}%${note ? " — " + note : ""}`, ip });
+      return NextResponse.json({ success: true, student });
+    }
+
+    if (action === "apply") {
+      const p = Number(percent);
+      if (!Number.isFinite(p) || p < 0 || p > 100) {
+        return NextResponse.json({ error: "Pourcentage de réduction invalide (0 à 100)" }, { status: 400 });
+      }
+      const student = await applyScholarshipDirectly({
+        studentId: Number(studentId),
+        adminName: getAdminName(),
+        percent: p,
+        adminNote: typeof note === "string" ? note.trim() : undefined,
+      });
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+      void logAudit({ actor: getAdminName(), action: "apply_reduction", targetType: "student", targetId: studentId, details: `${p}%${note ? " — " + note : ""}`, ip });
       return NextResponse.json({ success: true, student });
     }
 

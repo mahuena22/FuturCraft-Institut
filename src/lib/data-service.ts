@@ -474,6 +474,87 @@ export async function validateScholarship(data: {
   return updated;
 }
 
+export async function applyScholarshipDirectly(data: {
+  studentId: number;
+  adminName: string;
+  percent: number;
+  adminNote?: string;
+}) {
+  const percent = Math.max(0, Math.min(100, Math.round(data.percent)));
+  const [student] = await db.select().from(students).where(eq(students.id, data.studentId));
+  if (!student) throw new Error("Étudiant introuvable");
+  if (!["inscrit", "actif"].includes(student.status)) {
+    throw new Error("Le compte de l'étudiant doit être validé avant d'appliquer une réduction");
+  }
+  if (student.scholarshipStatus === "valide") {
+    throw new Error("Une bourse est déjà validée pour cet étudiant");
+  }
+
+  const scholarshipAmount = Math.round((student.totalAmount * percent) / 100);
+  const paidAmount = student.paidAmount || 0;
+  const newRemaining = Math.max(0, student.totalAmount - paidAmount - scholarshipAmount);
+
+  // Rebuild unpaid schedule lines around the new balance
+  const unpaid = await db
+    .select()
+    .from(paymentSchedules)
+    .where(and(eq(paymentSchedules.studentId, data.studentId), ne(paymentSchedules.status, "paye")));
+  for (const line of unpaid) {
+    await db.delete(paymentSchedules).where(eq(paymentSchedules.id, line.id));
+  }
+
+  if (newRemaining > 0) {
+    const [formation] = await db.select().from(formations).where(eq(formations.id, student.formationId));
+    const n = Math.max(1, formation?.installmentsCount || 4);
+    const base = Math.round(newRemaining / n);
+    for (let i = 1; i <= n; i++) {
+      const isLast = i === n;
+      const amount = isLast ? newRemaining - base * (n - 1) : base;
+      await db.insert(paymentSchedules).values({
+        studentId: data.studentId,
+        title: `Mensualité ${i} — après réduction (${percent}%)`,
+        amount,
+        dueDate: `Mois ${i} de formation`,
+        status: "en_attente",
+      });
+    }
+  }
+
+  const [updated] = await db
+    .update(students)
+    .set({
+      isScholarshipCandidate: true,
+      scholarshipStatus: "valide",
+      scholarshipType: data.adminNote ? "Réduction appliquée par l'administration" : "Réduction appliquée par l'administration",
+      scholarshipPercent: percent,
+      scholarshipValidatedBy: data.adminName,
+      scholarshipValidatedAt: new Date(),
+      scholarshipAdminNote: data.adminNote || null,
+      remainingAmount: newRemaining,
+    })
+    .where(eq(students.id, data.studentId))
+    .returning();
+
+  await db.insert(notifications).values({
+    studentId: data.studentId,
+    title: "Réduction appliquée 🎉",
+    message: `Une réduction de ${percent}% a été appliquée à votre compte. Montant couvert : ${scholarshipAmount.toLocaleString("fr-FR")} FCFA. Nouveau solde à payer : ${newRemaining.toLocaleString("fr-FR")} FCFA.`,
+    type: "admission",
+  });
+
+  void sendScholarshipValidatedEmail({
+    firstName: updated.firstName,
+    lastName: updated.lastName,
+    email: updated.email,
+    studentNumber: updated.studentNumber,
+    percent,
+    amountCovered: scholarshipAmount,
+    newRemaining,
+  });
+
+  return updated;
+}
+
 export async function getScholarshipRequests() {
   await ensureDatabaseSeeded();
   const rows = await db
