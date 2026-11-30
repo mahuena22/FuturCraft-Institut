@@ -16,7 +16,7 @@ import { FAQAccordion } from '@/components/FAQAccordion';
 import { PageIntro } from '@/components/PageIntro';
 import { PaymentSimulator } from '@/components/PaymentSimulator';
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 export const metadata = {
     title: 'Admissions & Tarifs | FuturCraft Institut Bénin',
     description:
