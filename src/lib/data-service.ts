@@ -691,7 +691,7 @@ export async function getReceiptDetails(receiptNumber: string, options?: { verif
 export async function getAdminStats() {
   await ensureDatabaseSeeded();
   const allStudents = await db.select().from(students);
-  const allPayments = await db.select().from(payments);
+  const allPayments = await db.select().from(payments).orderBy(desc(payments.createdAt));
   const allFormations = await db.select().from(formations);
 
   const totalStudents = allStudents.length;

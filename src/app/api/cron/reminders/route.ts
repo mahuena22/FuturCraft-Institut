@@ -5,13 +5,12 @@ function getCronSecret(): string | null {
   return process.env.CRON_SECRET || null;
 }
 
-function isAuthorized(request: NextRequest, bodySecret?: unknown): boolean {
+function isAuthorized(request: NextRequest): boolean {
   const cronSecret = getCronSecret();
   if (!cronSecret) return false;
   const authHeader = request.headers.get("authorization");
   const headerSecret = request.headers.get("x-cron-secret");
-  const provided = typeof bodySecret === "string" ? bodySecret : headerSecret;
-  return authHeader === `Bearer ${cronSecret}` || provided === cronSecret;
+  return authHeader === `Bearer ${cronSecret}` || headerSecret === cronSecret;
 }
 
 export async function GET(request: NextRequest) {
@@ -45,7 +44,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "CRON_SECRET non configuré" }, { status: 503 });
   }
   const body = await request.json().catch(() => ({}));
-  if (!isAuthorized(request, body?.secret)) {
+  if (!isAuthorized(request)) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
   }
 

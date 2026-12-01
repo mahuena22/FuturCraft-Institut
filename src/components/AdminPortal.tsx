@@ -542,6 +542,7 @@ export function AdminPortal({
       setPartnerships(resPartnerships);
       setPaymentRequests(resPaymentRequests);
       if (Array.isArray(resAdmissions)) setAdmissions(resAdmissions);
+      void loadScholarships();
     } catch (e) {
       console.error(e);
     }
