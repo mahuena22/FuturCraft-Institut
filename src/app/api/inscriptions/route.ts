@@ -67,6 +67,7 @@ export async function POST(req: NextRequest) {
       guardianRelation: body.guardianRelation,
       residenceCountry: body.residenceCountry,
       isScholarshipCandidate: body.scholarshipCandidate === true || body.scholarshipCandidate === "true" || body.scholarshipCandidate === "on",
+      formationStartDate: typeof body.formationStartDate === "string" ? body.formationStartDate : undefined,
     });
 
     // Optional avatar upload (if provided)

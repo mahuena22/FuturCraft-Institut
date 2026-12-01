@@ -26,6 +26,7 @@ export async function GET() {
         totalAmount: students.totalAmount,
         paidAmount: students.paidAmount,
         remainingAmount: students.remainingAmount,
+        formationStartDate: students.formationStartDate,
         validatedBy: students.validatedBy,
         formationId: students.formationId,
         formationTitle: formations.title,

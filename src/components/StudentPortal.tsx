@@ -48,6 +48,7 @@ interface StudentData {
     avatarUrl: string | null;
     cvUrl: string | null;
     moduleProgress?: string | null;
+    formationStartDate?: string | null;
     studyLevel: string | null;
     status: string;
     totalAmount: number;
@@ -1174,6 +1175,9 @@ setProfileSaveSuccess(true);
                 <span>⏱️ Durée : <strong>{data.formation?.duration}</strong></span>
                 <span>📍 Campus : <strong>{data.formation?.campus}</strong></span>
                 <span>🎓 Mode : <strong>{data.formation?.mode}</strong></span>
+                {data.student.formationStartDate && (
+                  <span>📅 Début : <strong>{new Date(data.student.formationStartDate).toLocaleDateString("fr-FR")}</strong></span>
+                )}
               </div>
             </div>
 

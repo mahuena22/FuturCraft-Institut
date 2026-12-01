@@ -144,6 +144,7 @@ export async function createStudentWithPlan(data: {
   guardianRelation?: string;
   residenceCountry?: string;
   isScholarshipCandidate?: boolean;
+  formationStartDate?: string;
 }) {
   await ensureDatabaseSeeded();
 
@@ -181,6 +182,7 @@ export async function createStudentWithPlan(data: {
       paidAmount: 0,
       remainingAmount: total,
       isScholarshipCandidate: Boolean(data.isScholarshipCandidate),
+      formationStartDate: data.formationStartDate ? String(data.formationStartDate).trim() : null,
     })
     .returning();
 

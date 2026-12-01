@@ -62,6 +62,7 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
     campus: "Godomey (Cotonou)",
     mode: "Présentiel & Hybride",
     session: "Session Mars 2026",
+    formationStartDate: "",
 
     // Step 2: Informations personnelles
     firstName: "",
@@ -369,6 +370,37 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
                     <option value="Cours du soir / Weekend">Cours du soir / Weekend</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[var(--color-fc-black)] mb-1.5">
+                  Date de début souhaitée (optionnel)
+                </label>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <select
+                    value={formData.formationStartDate ? "custom" : "default"}
+                    onChange={(e) => {
+                      if (e.target.value === "default") updateField("formationStartDate", "");
+                      else updateField("formationStartDate", new Date().toISOString().slice(0, 10));
+                    }}
+                    className="w-full sm:w-auto p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-white text-sm text-[var(--color-fc-black)]"
+                  >
+                    <option value="default">Prochaine rentrée prévue (recommandé)</option>
+                    <option value="custom">Choisir une date personnalisée</option>
+                  </select>
+                  {formData.formationStartDate && (
+                    <input
+                      type="date"
+                      value={formData.formationStartDate}
+                      onChange={(e) => updateField("formationStartDate", e.target.value)}
+                      className="w-full sm:w-auto p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-white text-sm text-[var(--color-fc-black)]"
+                    />
+                  )}
+                </div>
+                <p className="mt-1.5 text-[11px] text-[var(--color-fc-gray-mid)]">
+                  Pour les formations courtes (≤ 3 mois), vous pouvez démarrer sans attendre la rentrée officielle.
+                  L&apos;administration confirmera la date définitive.
+                </p>
               </div>
 
               {/* Summary card */}

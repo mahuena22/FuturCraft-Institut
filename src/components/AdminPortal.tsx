@@ -300,6 +300,11 @@ export function AdminPortal({
   const [reductionPercent, setReductionPercent] = useState("30");
   const [reductionNote, setReductionNote] = useState("");
   const [reductionBusy, setReductionBusy] = useState(false);
+
+  // Start date edit
+  const [startDateTarget, setStartDateTarget] = useState<{ id: number; firstName: string; lastName: string; formationStartDate: string | null } | null>(null);
+  const [startDateValue, setStartDateValue] = useState("");
+  const [startDateBusy, setStartDateBusy] = useState(false);
   const [scholarshipPercent, setScholarshipPercent] = useState("50");
   const [scholarshipActionNote, setScholarshipActionNote] = useState("");
   const [scholarshipBusy, setScholarshipBusy] = useState(false);
@@ -398,6 +403,26 @@ export function AdminPortal({
       window.alert(e?.message || "Erreur");
     } finally {
       setReductionBusy(false);
+    }
+  };
+
+  const handleSaveStartDate = async () => {
+    if (!startDateTarget) return;
+    setStartDateBusy(true);
+    try {
+      const res = await fetch(`/api/students/${startDateTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ formationStartDate: startDateValue || null }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de la mise à jour");
+      setStartDateTarget(null);
+      window.alert("Date de rentrée mise à jour.");
+    } catch (e: any) {
+      window.alert(e?.message || "Erreur");
+    } finally {
+      setStartDateBusy(false);
     }
   };
 
@@ -1384,6 +1409,20 @@ export function AdminPortal({
                                   Bourse / Réduction
                                 </button>
                               )}
+                              <button
+                                onClick={() => {
+                                  setStartDateTarget({
+                                    id: a.id,
+                                    firstName: a.firstName,
+                                    lastName: a.lastName,
+                                    formationStartDate: (a as any).formationStartDate || null,
+                                  });
+                                  setStartDateValue((a as any).formationStartDate || "");
+                                }}
+                                className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-[var(--color-fc-primary)] bg-[var(--color-fc-surface)] border border-[var(--color-fc-primary)]/20 hover:bg-[var(--color-fc-primary)]/10 transition-colors"
+                              >
+                                📅 Rentrée
+                              </button>
                             </td>
                           </tr>
                         ))}
@@ -3106,6 +3145,44 @@ export function AdminPortal({
                 className="rounded-xl bg-[var(--color-fc-deep)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)] disabled:opacity-60"
               >
                 {reductionBusy ? "Traitement..." : "Appliquer la réduction"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {startDateTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setStartDateTarget(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-bold text-[var(--color-fc-black)]">Modifier la date de rentrée</h3>
+            <p className="mt-1 text-xs text-[var(--color-fc-gray-mid)]">
+              {startDateTarget.firstName} {startDateTarget.lastName}
+            </p>
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Date de début de formation</span>
+              <input
+                type="date"
+                value={startDateValue}
+                onChange={(e) => setStartDateValue(e.target.value)}
+                className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]"
+              />
+              <span className="mt-2 block text-[11px] text-[var(--color-fc-gray-mid)]">
+                Laissez vide pour utiliser la rentrée officielle. Utile pour les formations courtes (≤ 3 mois) débutant hors calendrier.
+              </span>
+            </label>
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button
+                onClick={() => setStartDateTarget(null)}
+                className="rounded-xl border border-[var(--color-fc-gray-light)] px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)]"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => void handleSaveStartDate()}
+                disabled={startDateBusy}
+                className="rounded-xl bg-[var(--color-fc-deep)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)] disabled:opacity-60"
+              >
+                {startDateBusy ? "Enregistrement..." : "Enregistrer"}
               </button>
             </div>
           </div>

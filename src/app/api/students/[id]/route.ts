@@ -69,6 +69,7 @@ export async function PATCH(
       ...(body.guardianPhone !== undefined && { guardianPhone: body.guardianPhone }),
       ...(body.customFormation !== undefined && { customFormation: body.customFormation ? String(body.customFormation).trim() : null }),
       ...(body.validationNote !== undefined && { validationNote: body.validationNote }),
+      ...(body.formationStartDate !== undefined && { formationStartDate: body.formationStartDate ? String(body.formationStartDate).trim() : null }),
     };
 
     // If profileVisible is explicitly passed
