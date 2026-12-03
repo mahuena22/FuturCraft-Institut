@@ -9,7 +9,12 @@
     "faq": "FAQ",
     "contact": "Contact",
     "monEspace": "Mon Espace",
-    "candidater": "Candidater"
+    "candidater": "Candidater",
+    "candidaterMaintenant": "Candidater maintenant",
+    "accederEspace": "Accéder à Mon Espace Étudiant",
+    "verifierRecu": "Vérifier un reçu",
+    "administration": "Administration",
+    "menu": "Menu"
   },
   "hero": {
     "title": "Apprends un métier.",
@@ -17,6 +22,16 @@
     "description": "Des formations pratiques en développement, IA, design, audiovisuel et métiers du digital. On apprend en faisant, avec des projets réels et un accompagnement de proximité.",
     "cta": "Découvrir les formations",
     "ctaSecondary": "Parler à un conseiller"
+  },
+  "home": {
+    "domainesEyebrow": "Domaines",
+    "domainesTitle": "Explore nos métiers du numérique",
+    "formationsEyebrow": "Formations",
+    "formationsTitle": "Des compétences qui comptent sur le terrain.",
+    "formationsDescription": "Choisis un parcours pratique, construis un portfolio et prépare-toi aux opportunités du numérique.",
+    "allFormations": "Toutes les formations",
+    "testimonialsEyebrow": "Témoignages",
+    "from": "À partir de"
   },
   "common": {
     "loading": "Chargement...",
@@ -32,10 +47,27 @@
     "previous": "Précédent",
     "search": "Rechercher",
     "filter": "Filtrer",
-    "all": "Tous"
+    "all": "Tous",
+    "fcfa": "FCFA"
   },
   "footer": {
+    "about": "Institut de formation pratique aux métiers du numérique à Abomey-Calavi.",
+    "formationsCol": "Formations",
+    "allFormations": "Toutes les formations",
+    "institutCol": "Institut",
+    "aPropos": "À propos",
+    "projetsEtudiants": "Projets étudiants",
+    "actualites": "Actualités",
+    "accesRapide": "Accès rapide",
+    "candidater": "Candidater",
+    "espaceEtudiant": "Espace étudiant",
+    "entreprises": "Entreprises",
+    "contact": "Contact",
     "rights": "Tous droits réservés",
-    "about": "Institut de formation pratique aux métiers du numérique à Abomey-Calavi."
+    "verifierRecu": "Vérifier un reçu",
+    "admin": "Admin",
+    "mentionsLegales": "Mentions légales",
+    "confidentialite": "Confidentialité",
+    "conditions": "Conditions"
   }
 }

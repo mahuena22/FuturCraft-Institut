@@ -35,6 +35,7 @@ import {
   Download,
   GraduationCap,
 } from "lucide-react";
+import { AdminLiveCharts } from "@/components/admin/AdminCharts";
 
 import { ReminderMonitor } from "./ReminderMonitor";
 
@@ -1097,6 +1098,9 @@ export function AdminPortal({
                 </button>
               </div>
             )}
+
+            {/* Live charts */}
+            <AdminLiveCharts />
 
             {/* KPI Cards Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

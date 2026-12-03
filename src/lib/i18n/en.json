@@ -9,7 +9,12 @@
     "faq": "FAQ",
     "contact": "Contact",
     "monEspace": "My Space",
-    "candidater": "Apply"
+    "candidater": "Apply",
+    "candidaterMaintenant": "Apply now",
+    "accederEspace": "Access My Student Space",
+    "verifierRecu": "Verify a receipt",
+    "administration": "Administration",
+    "menu": "Menu"
   },
   "hero": {
     "title": "Learn a trade.",
@@ -17,6 +22,16 @@
     "description": "Hands-on training in development, AI, design, audiovisual and digital careers. We learn by doing, with real projects and close mentoring.",
     "cta": "Discover programs",
     "ctaSecondary": "Talk to an advisor"
+  },
+  "home": {
+    "domainesEyebrow": "Fields",
+    "domainesTitle": "Explore our digital careers",
+    "formationsEyebrow": "Programs",
+    "formationsTitle": "Skills that matter in the field.",
+    "formationsDescription": "Pick a hands-on track, build a portfolio and get ready for digital opportunities.",
+    "allFormations": "All programs",
+    "testimonialsEyebrow": "Testimonials",
+    "from": "Starting at"
   },
   "common": {
     "loading": "Loading...",
@@ -32,10 +47,27 @@
     "previous": "Previous",
     "search": "Search",
     "filter": "Filter",
-    "all": "All"
+    "all": "All",
+    "fcfa": "XOF"
   },
   "footer": {
+    "about": "Hands-on training institute for digital careers in Abomey-Calavi, Benin.",
+    "formationsCol": "Programs",
+    "allFormations": "All programs",
+    "institutCol": "Institute",
+    "aPropos": "About us",
+    "projetsEtudiants": "Student projects",
+    "actualites": "News",
+    "accesRapide": "Quick access",
+    "candidater": "Apply",
+    "espaceEtudiant": "Student space",
+    "entreprises": "Companies",
+    "contact": "Contact",
     "rights": "All rights reserved",
-    "about": "Hands-on training institute for digital careers in Abomey-Calavi."
+    "verifierRecu": "Verify a receipt",
+    "admin": "Admin",
+    "mentionsLegales": "Legal notice",
+    "confidentialite": "Privacy",
+    "conditions": "Terms"
   }
 }

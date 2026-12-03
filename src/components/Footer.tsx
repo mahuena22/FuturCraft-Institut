@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Phone, Mail } from "lucide-react";
+import { useTranslation } from "@/lib/i18n/provider";
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -27,6 +30,7 @@ function LinkedInIcon({ className }: { className?: string }) {
 }
 
 export function Footer() {
+  const { t } = useTranslation();
   return (
     <footer className="bg-[#06122f] text-white">
       <div className="mx-auto max-w-[84rem] px-4 py-14 sm:px-6 lg:px-10 lg:py-16">
@@ -41,7 +45,7 @@ export function Footer() {
               </span>
             </Link>
             <p className="max-w-sm text-sm leading-7 text-white/60">
-              Institut de formation pratique aux métiers du numérique à Abomey-Calavi.
+              {t("footer.about")}
             </p>
             <div className="space-y-2.5 text-sm text-white/65">
               <div className="flex items-start gap-3">
@@ -78,9 +82,9 @@ export function Footer() {
           </div>
 
           <div className="lg:col-span-2">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/45">Formations</p>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/45">{t("footer.formationsCol")}</p>
             <ul className="mt-4 space-y-3 text-sm text-white/65">
-              <li><Link href="/formations" className="transition-colors hover:text-[var(--color-fc-cyan)]">Toutes les formations</Link></li>
+              <li><Link href="/formations" className="transition-colors hover:text-[var(--color-fc-cyan)]">{t("footer.allFormations")}</Link></li>
               <li><Link href="/formation/developpement-web-fullstack" className="transition-colors hover:text-[var(--color-fc-cyan)]">Développement Web</Link></li>
               <li><Link href="/formation/developpement-intelligence-artificielle" className="transition-colors hover:text-[var(--color-fc-cyan)]">Intelligence Artificielle</Link></li>
               <li><Link href="/formation/marketing-digital" className="transition-colors hover:text-[var(--color-fc-cyan)]">Marketing Digital</Link></li>
@@ -88,34 +92,34 @@ export function Footer() {
           </div>
 
           <div className="lg:col-span-2">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/45">Institut</p>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/45">{t("footer.institutCol")}</p>
             <ul className="mt-4 space-y-3 text-sm text-white/65">
-              <li><Link href="/admissions" className="transition-colors hover:text-[var(--color-fc-cyan)]">Admissions</Link></li>
-              <li><Link href="/institut" className="transition-colors hover:text-[var(--color-fc-cyan)]">À propos</Link></li>
-              <li><Link href="/projets-etudiants" className="transition-colors hover:text-[var(--color-fc-cyan)]">Projets étudiants</Link></li>
-              <li><Link href="/actualites" className="transition-colors hover:text-[var(--color-fc-cyan)]">Actualités</Link></li>
+              <li><Link href="/admissions" className="transition-colors hover:text-[var(--color-fc-cyan)]">{t("nav.admissions")}</Link></li>
+              <li><Link href="/institut" className="transition-colors hover:text-[var(--color-fc-cyan)]">{t("footer.aPropos")}</Link></li>
+              <li><Link href="/projets-etudiants" className="transition-colors hover:text-[var(--color-fc-cyan)]">{t("footer.projetsEtudiants")}</Link></li>
+              <li><Link href="/actualites" className="transition-colors hover:text-[var(--color-fc-cyan)]">{t("footer.actualites")}</Link></li>
             </ul>
           </div>
 
           <div className="lg:col-span-3">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/45">Accès rapide</p>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/45">{t("footer.accesRapide")}</p>
             <ul className="mt-4 space-y-3 text-sm text-white/65">
-              <li><Link href="/inscription" className="transition-colors hover:text-[var(--color-fc-cyan)]">Candidater</Link></li>
-              <li><Link href="/espace-etudiant" className="transition-colors hover:text-[var(--color-fc-cyan)]">Espace étudiant</Link></li>
-              <li><Link href="/entreprises" className="transition-colors hover:text-[var(--color-fc-cyan)]">Entreprises</Link></li>
-              <li><Link href="/contact" className="transition-colors hover:text-[var(--color-fc-cyan)]">Contact</Link></li>
+              <li><Link href="/inscription" className="transition-colors hover:text-[var(--color-fc-cyan)]">{t("footer.candidater")}</Link></li>
+              <li><Link href="/espace-etudiant" className="transition-colors hover:text-[var(--color-fc-cyan)]">{t("footer.espaceEtudiant")}</Link></li>
+              <li><Link href="/entreprises" className="transition-colors hover:text-[var(--color-fc-cyan)]">{t("footer.entreprises")}</Link></li>
+              <li><Link href="/contact" className="transition-colors hover:text-[var(--color-fc-cyan)]">{t("footer.contact")}</Link></li>
             </ul>
           </div>
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-white/40 sm:flex-row">
-          <p>© {new Date().getFullYear()} FuturCraft Institut. Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} FuturCraft Institut. {t("footer.rights")}</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/mentions-legales" className="transition-colors hover:text-white/70">Mentions légales</Link>
-            <Link href="/politique-confidentialite" className="transition-colors hover:text-white/70">Confidentialité</Link>
-            <Link href="/conditions-inscription" className="transition-colors hover:text-white/70">Conditions</Link>
-            <Link href="/recu" className="transition-colors hover:text-white/70">Vérifier un reçu</Link>
-            <Link href="/admin" className="text-[var(--color-fc-cyan)] font-semibold hover:text-[var(--color-fc-primary)]">Admin</Link>
+            <Link href="/mentions-legales" className="transition-colors hover:text-white/70">{t("footer.mentionsLegales")}</Link>
+            <Link href="/politique-confidentialite" className="transition-colors hover:text-white/70">{t("footer.confidentialite")}</Link>
+            <Link href="/conditions-inscription" className="transition-colors hover:text-white/70">{t("footer.conditions")}</Link>
+            <Link href="/recu" className="transition-colors hover:text-white/70">{t("footer.verifierRecu")}</Link>
+            <Link href="/admin" className="text-[var(--color-fc-cyan)] font-semibold hover:text-[var(--color-fc-primary)]">{t("footer.admin")}</Link>
           </div>
         </div>
       </div>

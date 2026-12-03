@@ -27,7 +27,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 
-import { LanguageSwitcher } from "@/lib/i18n/provider";
+import { LanguageSwitcher, useTranslation } from "@/lib/i18n/provider";
 
 const formations = [
   { label: "Développement Web Fullstack", short: "Web", href: "/formation/developpement-web-fullstack", icon: Code2 },
@@ -44,6 +44,7 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [formationsOpen, setFormationsOpen] = useState(false);
+  const { t } = useTranslation();
 
   // Detect scroll for header style change
   useEffect(() => {
@@ -62,14 +63,14 @@ export function Header() {
   }, [pathname]);
 
   const navLinks = [
-    { label: "Formations", href: "/formations", icon: BookOpen, hasMega: true },
-    { label: "Admissions", href: "/admissions", icon: GraduationCap },
-    { label: "Vie à FuturCraft", href: "/vie-a-futurcraft", icon: CalendarDays },
-    { label: "Projets", href: "/projets-etudiants", icon: Layers },
-    { label: "Entreprises", href: "/entreprises", icon: Briefcase },
-    { label: "L'Institut", href: "/institut", icon: Building2 },
-    { label: "FAQ", href: "/faq", icon: HelpCircle },
-    { label: "Contact", href: "/contact", icon: Phone },
+    { label: t("nav.formations"), href: "/formations", icon: BookOpen, hasMega: true },
+    { label: t("nav.admissions"), href: "/admissions", icon: GraduationCap },
+    { label: t("nav.vie"), href: "/vie-a-futurcraft", icon: CalendarDays },
+    { label: t("nav.projets"), href: "/projets-etudiants", icon: Layers },
+    { label: t("nav.entreprises"), href: "/entreprises", icon: Briefcase },
+    { label: t("nav.institut"), href: "/institut", icon: Building2 },
+    { label: t("nav.faq"), href: "/faq", icon: HelpCircle },
+    { label: t("nav.contact"), href: "/contact", icon: Phone },
   ];
 
   const isActive = (href: string) =>
@@ -216,13 +217,13 @@ return (
                 href="/espace-etudiant"
                 className="rounded-xl px-4 py-2.5 text-[13px] font-semibold text-[var(--color-fc-gray-mid)] transition-colors hover:text-[var(--color-fc-primary)]"
               >
-                Mon Espace
+                {t("nav.monEspace")}
               </Link>
               <Link
                 href="/inscription"
                 className="group inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-5 py-2.5 text-[13px] font-bold text-white transition-all hover:bg-[var(--color-fc-primary)] hover:shadow-lg hover:shadow-[var(--color-fc-primary)]/20"
               >
-                Candidater
+                {t("nav.candidater")}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
             </div>
@@ -279,19 +280,19 @@ return (
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-[var(--color-fc-gray-mid)] bg-[var(--color-fc-gray-light)]/30 hover:bg-[var(--color-fc-gray-light)]/50 transition-colors"
             >
               <UserCheck className="w-4 h-4 text-[var(--color-fc-primary)]" />
-              Accéder à Mon Espace Étudiant
+              {t("nav.accederEspace")}
             </Link>
             <Link
               href="/inscription"
               onClick={() => setMobileMenuOpen(false)}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white bg-[var(--color-fc-primary)] shadow-md shadow-[var(--color-fc-primary)]/25 hover:bg-[var(--color-fc-deep)] transition-all"
             >
-              Candidater maintenant
+              {t("nav.candidaterMaintenant")}
               <ArrowRight className="w-4 h-4" />
             </Link>
             <div className="flex items-center justify-between text-xs text-[var(--color-fc-gray-mid)] pt-1 px-1">
               <Link href="/recu" onClick={() => setMobileMenuOpen(false)} className="hover:text-[var(--color-fc-primary)] transition-colors">
-                Vérifier un reçu
+                {t("nav.verifierRecu")}
               </Link>
               <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="text-[var(--color-fc-cyan)] font-semibold hover:text-[var(--color-fc-primary)] transition-colors">
                 Administration

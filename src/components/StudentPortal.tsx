@@ -1181,6 +1181,26 @@ setProfileSaveSuccess(true);
               </div>
             </div>
 
+            {/* Certificat */}
+            {["actif", "termine"].includes(data.student.status) && (
+              <div className="rounded-2xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-bold text-[var(--color-fc-black)]">Certificat Professionnel de Compétences</h3>
+                  <p className="mt-1 text-xs leading-6 text-[var(--color-fc-gray-mid)]">
+                    Téléchargez votre certificat officiel au format PDF (vérifiable en ligne par QR code).
+                  </p>
+                </div>
+                <a
+                  href={`/api/certificat/${data.student.studentNumber}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-fc-primary)]"
+                >
+                  <Download className="w-4 h-4" /> Télécharger
+                </a>
+              </div>
+            )}
+
             {/* Modules details */}
             <div className="bg-white rounded-2xl border border-[var(--color-fc-gray-light)] p-6  space-y-4">
               <h3 className="text-base font-bold text-[var(--color-fc-black)]">Progression du Curriculum</h3>
