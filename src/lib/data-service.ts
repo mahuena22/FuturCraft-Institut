@@ -18,6 +18,7 @@ import { ensureDatabaseSeeded } from "@/db/ensure-seed";
 import { and, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import { sendValidationEmail, sendScholarshipDeclaredEmail, sendScholarshipValidatedEmail } from "@/lib/email";
+import { computeRemainingAfterScholarship, buildInstallments } from "@/lib/scholarship-math";
 
 export async function getFormations() {
   await ensureDatabaseSeeded();
@@ -413,9 +414,11 @@ export async function validateScholarship(data: {
   if (!student) throw new Error("Étudiant introuvable");
   if (student.scholarshipStatus !== "declared") throw new Error("Aucune déclaration de bourse en attente pour cet étudiant");
 
-  const scholarshipAmount = Math.round((student.totalAmount * percent) / 100);
-  const paidAmount = student.paidAmount || 0;
-  const newRemaining = Math.max(0, student.totalAmount - paidAmount - scholarshipAmount);
+  const { scholarshipAmount, newRemaining } = computeRemainingAfterScholarship(
+    student.totalAmount,
+    student.paidAmount || 0,
+    percent
+  );
 
   // Rebuild unpaid schedule lines around the new balance
   const unpaid = await db
@@ -429,15 +432,13 @@ export async function validateScholarship(data: {
   if (newRemaining > 0) {
     const [formation] = await db.select().from(formations).where(eq(formations.id, student.formationId));
     const n = Math.max(1, formation?.installmentsCount || 4);
-    const base = Math.round(newRemaining / n);
-    for (let i = 1; i <= n; i++) {
-      const isLast = i === n;
-      const amount = isLast ? newRemaining - base * (n - 1) : base;
+    const installments = buildInstallments(newRemaining, n);
+    for (let i = 0; i < installments.length; i++) {
       await db.insert(paymentSchedules).values({
         studentId: data.studentId,
-        title: `Mensualité ${i} — après bourse (${percent}%)`,
-        amount,
-        dueDate: `Mois ${i} de formation`,
+        title: `Mensualité ${i + 1} — après bourse (${percent}%)`,
+        amount: installments[i],
+        dueDate: `Mois ${i + 1} de formation`,
         status: "en_attente",
       });
     }
@@ -492,9 +493,11 @@ export async function applyScholarshipDirectly(data: {
     throw new Error("Une bourse est déjà validée pour cet étudiant");
   }
 
-  const scholarshipAmount = Math.round((student.totalAmount * percent) / 100);
-  const paidAmount = student.paidAmount || 0;
-  const newRemaining = Math.max(0, student.totalAmount - paidAmount - scholarshipAmount);
+  const { scholarshipAmount, newRemaining } = computeRemainingAfterScholarship(
+    student.totalAmount,
+    student.paidAmount || 0,
+    percent
+  );
 
   // Rebuild unpaid schedule lines around the new balance
   const unpaid = await db
@@ -508,15 +511,13 @@ export async function applyScholarshipDirectly(data: {
   if (newRemaining > 0) {
     const [formation] = await db.select().from(formations).where(eq(formations.id, student.formationId));
     const n = Math.max(1, formation?.installmentsCount || 4);
-    const base = Math.round(newRemaining / n);
-    for (let i = 1; i <= n; i++) {
-      const isLast = i === n;
-      const amount = isLast ? newRemaining - base * (n - 1) : base;
+    const installments = buildInstallments(newRemaining, n);
+    for (let i = 0; i < installments.length; i++) {
       await db.insert(paymentSchedules).values({
         studentId: data.studentId,
-        title: `Mensualité ${i} — après réduction (${percent}%)`,
-        amount,
-        dueDate: `Mois ${i} de formation`,
+        title: `Mensualité ${i + 1} — après réduction (${percent}%)`,
+        amount: installments[i],
+        dueDate: `Mois ${i + 1} de formation`,
         status: "en_attente",
       });
     }
