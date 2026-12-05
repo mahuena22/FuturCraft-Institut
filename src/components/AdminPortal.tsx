@@ -36,7 +36,12 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { AdminLiveCharts } from "@/components/admin/AdminCharts";
-import { BOURSE_POUR_ELLES_PAYABLE, BOURSE_POUR_ELLES_LABEL } from "@/lib/scholarship-math";
+import {
+  BOURSE_POUR_ELLES_PAYABLE,
+  BOURSE_POUR_ELLES_LABEL,
+  isBoursePourEllesEligible,
+  boursePourEllesEligibleLabels,
+} from "@/lib/scholarship-math";
 
 import { ReminderMonitor } from "./ReminderMonitor";
 
@@ -293,13 +298,14 @@ export function AdminPortal({
     scholarshipValidatedBy: string | null;
     scholarshipAdminNote: string | null;
     formationTitle: string | null;
+    formationSlug: string | null;
   }
   const [scholarships, setScholarships] = useState<ScholarshipItem[]>([]);
   const [scholarshipsLoaded, setScholarshipsLoaded] = useState(false);
   const [scholarshipAction, setScholarshipAction] = useState<{ item: ScholarshipItem; mode: "validate" | "refuse" } | null>(null);
 
   // Direct reduction (apply without prior declaration)
-  const [reductionTarget, setReductionTarget] = useState<{ id: number; firstName: string; lastName: string; totalAmount: number; paidAmount: number; remainingAmount: number; formationTitle: string | null } | null>(null);
+  const [reductionTarget, setReductionTarget] = useState<{ id: number; firstName: string; lastName: string; totalAmount: number; paidAmount: number; remainingAmount: number; formationTitle: string | null; formationSlug: string | null } | null>(null);
   const [reductionPayable, setReductionPayable] = useState(String(BOURSE_POUR_ELLES_PAYABLE));
   const [reductionNote, setReductionNote] = useState("");
   const [reductionBusy, setReductionBusy] = useState(false);
@@ -1398,7 +1404,8 @@ export function AdminPortal({
                               {a.validationNote || "—"}
                             </td>
                             <td className="py-3 px-4 text-right">
-                              {["inscrit", "actif"].includes(a.status) && (
+                              {["inscrit", "actif"].includes(a.status) &&
+                                isBoursePourEllesEligible((a as any).formationSlug) && (
                                 <button
                                   onClick={() =>
                                     setReductionTarget({
@@ -1409,6 +1416,7 @@ export function AdminPortal({
                                       paidAmount: (a as any).paidAmount || 0,
                                       remainingAmount: (a as any).remainingAmount || 0,
                                       formationTitle: a.formationTitle || null,
+                                      formationSlug: (a as any).formationSlug || null,
                                     })
                                   }
                                   className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[var(--color-fc-primary)] hover:bg-[var(--color-fc-deep)] transition-colors"
@@ -1448,7 +1456,7 @@ export function AdminPortal({
               <div>
                 <h2 className="text-lg font-black text-[var(--color-fc-black)]">Gestion des Bourses — {BOURSE_POUR_ELLES_LABEL}</h2>
                 <p className="text-xs text-[var(--color-fc-gray-mid)] mt-1">
-                  Déclarations des étudiants boursiers. À la confirmation, l&apos;échéancier et le solde restant sont recalculés automatiquement.
+                  Éligible uniquement pour : {boursePourEllesEligibleLabels()}. À la confirmation, l&apos;échéancier et le solde restant sont recalculés automatiquement (100 000 FCFA à payer).
                 </p>
               </div>
               <button
@@ -1474,6 +1482,11 @@ export function AdminPortal({
                             {s.firstName} {s.lastName}
                           </span>
                           <span className="font-mono text-[11px] text-[var(--color-fc-gray-mid)]">{s.studentNumber}</span>
+                          {!isBoursePourEllesEligible(s.formationSlug) && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
+                              Formation non éligible
+                            </span>
+                          )}
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               s.scholarshipStatus === "declared"
@@ -1522,6 +1535,11 @@ export function AdminPortal({
 
                       {s.scholarshipStatus === "declared" && (
                         <div className="flex flex-col gap-2 lg:items-end">
+                          {!isBoursePourEllesEligible(s.formationSlug) && (
+                            <span className="text-[10px] font-bold text-rose-600">
+                              Formation non éligible à la {BOURSE_POUR_ELLES_LABEL}
+                            </span>
+                          )}
                           <button
                             onClick={() => { setScholarshipAction({ item: s, mode: "validate" }); setScholarshipPayable(String(BOURSE_POUR_ELLES_PAYABLE)); setScholarshipActionNote(""); }}
                             className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)]"

@@ -3,7 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { BOURSE_POUR_ELLES_LABEL, BOURSE_POUR_ELLES_PAYABLE } from "@/lib/scholarship-math";
+import {
+  BOURSE_POUR_ELLES_LABEL,
+  BOURSE_POUR_ELLES_PAYABLE,
+  isBoursePourEllesEligible,
+  boursePourEllesEligibleLabels,
+} from "@/lib/scholarship-math";
 import {
   User,
   CreditCard,
@@ -172,6 +177,7 @@ export function StudentPortal({
   const [scholarshipFile, setScholarshipFile] = useState<File | null>(null);
   const [isDeclaringScholarship, setIsDeclaringScholarship] = useState(false);
   const [scholarshipMsg, setScholarshipMsg] = useState<string | null>(null);
+  const bourseEligible = isBoursePourEllesEligible(data.formation?.slug);
   const [fedapayLoading, setFedapayLoading] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileSaveSuccess, setProfileSaveSuccess] = useState(false);
@@ -635,15 +641,22 @@ setProfileSaveSuccess(true);
                           ? data.student.scholarshipAdminNote
                             ? `Votre précédente déclaration n'a pas été retenue. Motif : ${data.student.scholarshipAdminNote}`
                             : "Votre précédente déclaration de bourse n'a pas été retenue. Vous pouvez la soumettre à nouveau."
-                          : `Bourse destinée aux femmes qui se lancent dans les métiers du numérique. Les boursières paient ${BOURSE_POUR_ELLES_PAYABLE.toLocaleString("fr-FR")} FCFA au total, quelle que soit la formation. Déclarez votre bourse : l'administration la vérifiera et votre solde sera recalculé.`}
+                          : `Bourse destinée aux femmes qui se lancent dans les métiers du numérique. Les boursières paient ${BOURSE_POUR_ELLES_PAYABLE.toLocaleString("fr-FR")} FCFA au total. Éligible uniquement pour : ${boursePourEllesEligibleLabels()}.`}
                       </p>
+                      {!bourseEligible && (
+                        <p className="mt-2 text-xs font-bold text-rose-600">
+                          Votre formation ({data.formation?.title || "—"}) n&apos;est pas éligible à cette bourse.
+                        </p>
+                      )}
                     </div>
-                    <button
-                      onClick={() => { setScholarshipOpen((v) => !v); setScholarshipMsg(null); }}
-                      className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-fc-primary)]"
-                    >
-                      {data.student.scholarshipStatus === "refuse" ? `Redéclarer ${BOURSE_POUR_ELLES_LABEL}` : `Déclarer ${BOURSE_POUR_ELLES_LABEL}`}
-                    </button>
+                    {bourseEligible && (
+                      <button
+                        onClick={() => { setScholarshipOpen((v) => !v); setScholarshipMsg(null); }}
+                        className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-fc-primary)]"
+                      >
+                        {data.student.scholarshipStatus === "refuse" ? `Redéclarer ${BOURSE_POUR_ELLES_LABEL}` : `Déclarer ${BOURSE_POUR_ELLES_LABEL}`}
+                      </button>
+                    )}
                   </div>
 
                   {scholarshipMsg && (

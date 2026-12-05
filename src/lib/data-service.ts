@@ -23,6 +23,8 @@ import {
   buildInstallments,
   BOURSE_POUR_ELLES_PAYABLE,
   BOURSE_POUR_ELLES_LABEL,
+  isBoursePourEllesEligible,
+  boursePourEllesEligibleLabels,
 } from "@/lib/scholarship-math";
 
 export async function getFormations() {
@@ -327,6 +329,12 @@ export async function declareScholarship(data: {
   if (!["inscrit", "actif"].includes(student.status)) {
     throw new Error("Votre compte doit être validé par l'administration avant de déclarer une bourse");
   }
+  const [studentFormation] = await db.select().from(formations).where(eq(formations.id, student.formationId));
+  if (!isBoursePourEllesEligible(studentFormation?.slug)) {
+    throw new Error(
+      `La ${BOURSE_POUR_ELLES_LABEL} n'est éligible que pour les formations suivantes : ${boursePourEllesEligibleLabels()}.`
+    );
+  }
 
   const [updated] = await db
     .update(students)
@@ -417,6 +425,12 @@ export async function validateScholarship(data: {
   const [student] = await db.select().from(students).where(eq(students.id, data.studentId));
   if (!student) throw new Error("Étudiant introuvable");
   if (student.scholarshipStatus !== "declared") throw new Error("Aucune déclaration de bourse en attente pour cet étudiant");
+  const [eligibilityFormation] = await db.select().from(formations).where(eq(formations.id, student.formationId));
+  if (!isBoursePourEllesEligible(eligibilityFormation?.slug)) {
+    throw new Error(
+      `La ${BOURSE_POUR_ELLES_LABEL} n'est éligible que pour : ${boursePourEllesEligibleLabels()}.`
+    );
+  }
 
   const payable = Number.isFinite(data.payableAmount) && Number(data.payableAmount) > 0
     ? Math.round(Number(data.payableAmount))
@@ -499,6 +513,12 @@ export async function applyScholarshipDirectly(data: {
   }
   if (student.scholarshipStatus === "valide") {
     throw new Error("Une bourse est déjà validée pour cet étudiant");
+  }
+  const [eligibilityFormation] = await db.select().from(formations).where(eq(formations.id, student.formationId));
+  if (!isBoursePourEllesEligible(eligibilityFormation?.slug)) {
+    throw new Error(
+      `La ${BOURSE_POUR_ELLES_LABEL} n'est éligible que pour : ${boursePourEllesEligibleLabels()}.`
+    );
   }
 
   const payable = Number.isFinite(data.payableAmount) && Number(data.payableAmount) > 0
@@ -595,6 +615,7 @@ export async function getScholarshipRequests() {
       scholarshipValidatedBy: students.scholarshipValidatedBy,
       scholarshipAdminNote: students.scholarshipAdminNote,
       formationTitle: formations.title,
+      formationSlug: formations.slug,
     })
     .from(students)
     .leftJoin(formations, eq(students.formationId, formations.id))

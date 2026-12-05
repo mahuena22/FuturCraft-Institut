@@ -4,6 +4,22 @@
 export const BOURSE_POUR_ELLES_PAYABLE = 100000;
 export const BOURSE_POUR_ELLES_LABEL = "Bourse Pour Elles";
 
+/** Bourse Pour Elles is only available for these 3 tracks. */
+export const BOURSE_POUR_ELLES_ELIGIBLE = [
+  { slug: "developpement-web-fullstack", label: "Développement Web" },
+  { slug: "photographie-cadrage-et-montage-video", label: "Audiovisuel" },
+  { slug: "maintenance-informatique-et-reseau", label: "Cybersécurité / Réseau informatique" },
+] as const;
+
+export function isBoursePourEllesEligible(slug: string | null | undefined): boolean {
+  if (!slug) return false;
+  return BOURSE_POUR_ELLES_ELIGIBLE.some((f) => f.slug === slug);
+}
+
+export function boursePourEllesEligibleLabels(): string {
+  return BOURSE_POUR_ELLES_ELIGIBLE.map((f) => f.label).join(", ");
+}
+
 function safeNonNegative(v: number): number {
   return Number.isFinite(v) ? Math.max(0, v) : 0;
 }

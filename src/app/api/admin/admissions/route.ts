@@ -30,6 +30,7 @@ export async function GET() {
         validatedBy: students.validatedBy,
         formationId: students.formationId,
         formationTitle: formations.title,
+        formationSlug: formations.slug,
         validatedAt: students.validatedAt,
         createdAt: students.createdAt,
       })

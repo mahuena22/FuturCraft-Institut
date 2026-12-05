@@ -6,6 +6,8 @@ import {
   computeFixedScholarship,
   buildInstallments,
   BOURSE_POUR_ELLES_PAYABLE,
+  isBoursePourEllesEligible,
+  boursePourEllesEligibleLabels,
 } from "./scholarship-math";
 
 test("computes scholarship amount from total and percent", () => {
@@ -66,6 +68,18 @@ test("Bourse Pour Elles: already paid amounts reduce the remaining balance", () 
     payable: 100000,
   });
   assert.equal(computeFixedScholarship(300000, 120000).newRemaining, 0);
+});
+
+test("Bourse Pour Elles is restricted to 3 formations", () => {
+  assert.equal(isBoursePourEllesEligible("developpement-web-fullstack"), true);
+  assert.equal(isBoursePourEllesEligible("photographie-cadrage-et-montage-video"), true);
+  assert.equal(isBoursePourEllesEligible("maintenance-informatique-et-reseau"), true);
+  assert.equal(isBoursePourEllesEligible("developpement-intelligence-artificielle"), false);
+  assert.equal(isBoursePourEllesEligible("marketing-digital"), false);
+  assert.equal(isBoursePourEllesEligible(null), false);
+  assert.ok(boursePourEllesEligibleLabels().includes("Développement Web"));
+  assert.ok(boursePourEllesEligibleLabels().includes("Audiovisuel"));
+  assert.ok(boursePourEllesEligibleLabels().includes("Cybersécurité"));
 });
 
 test("builds installments that sum exactly to the amount", () => {
