@@ -95,7 +95,8 @@ export const students = pgTable("students", {
   scholarshipStatus: text("scholarship_status").notNull().default("none"), // 'none' | 'declared' | 'valide' | 'refuse'
   scholarshipType: text("scholarship_type"), // e.g. "Bourse d'excellence", "Bourse entreprise"
   scholarshipProvider: text("scholarship_provider"), // organism / sponsor
-  scholarshipPercent: integer("scholarship_percent"), // % of total covered, set by admin on validation
+  scholarshipPercent: integer("scholarship_percent"), // legacy % (kept for old records)
+  scholarshipPayableAmount: integer("scholarship_payable_amount"), // fixed amount a boursier pays (100 000 FCFA)
   scholarshipJustificationUrl: text("scholarship_justification_url"),
   scholarshipDeclaredAt: timestamp("scholarship_declared_at"),
   scholarshipValidatedBy: text("scholarship_validated_by"),

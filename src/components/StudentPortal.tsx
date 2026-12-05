@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { BOURSE_POUR_ELLES_LABEL, BOURSE_POUR_ELLES_PAYABLE } from "@/lib/scholarship-math";
 import {
   User,
   CreditCard,
@@ -62,6 +63,7 @@ interface StudentData {
     scholarshipType?: string | null;
     scholarshipProvider?: string | null;
     scholarshipPercent?: number | null;
+    scholarshipPayableAmount?: number | null;
     scholarshipJustificationUrl?: string | null;
     scholarshipAdminNote?: string | null;
   };
@@ -163,7 +165,9 @@ export function StudentPortal({
 
   // Scholarship (bourse) state
   const [scholarshipOpen, setScholarshipOpen] = useState(false);
-  const [scholarshipType, setScholarshipType] = useState(data.student.scholarshipType || "");
+  const [scholarshipType, setScholarshipType] = useState(
+    data.student.scholarshipType || BOURSE_POUR_ELLES_LABEL
+  );
   const [scholarshipProvider, setScholarshipProvider] = useState(data.student.scholarshipProvider || "");
   const [scholarshipFile, setScholarshipFile] = useState<File | null>(null);
   const [isDeclaringScholarship, setIsDeclaringScholarship] = useState(false);
@@ -625,20 +629,20 @@ setProfileSaveSuccess(true);
                 <div className="rounded-2xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-6">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                      <h3 className="text-base font-bold text-[var(--color-fc-black)]">Bourse / Financement</h3>
+                      <h3 className="text-base font-bold text-[var(--color-fc-black)]">{BOURSE_POUR_ELLES_LABEL}</h3>
                       <p className="mt-1 text-xs leading-6 text-[var(--color-fc-gray-mid)] max-w-xl">
                         {data.student.scholarshipStatus === "refuse"
                           ? data.student.scholarshipAdminNote
                             ? `Votre précédente déclaration n'a pas été retenue. Motif : ${data.student.scholarshipAdminNote}`
                             : "Votre précédente déclaration de bourse n'a pas été retenue. Vous pouvez la soumettre à nouveau."
-                          : "Bénéficiaire d'une bourse ? Déclarez-la : l'administration la vérifiera et votre solde à payer sera recalculé automatiquement."}
+                          : `Bourse destinée aux femmes qui se lancent dans les métiers du numérique. Les boursières paient ${BOURSE_POUR_ELLES_PAYABLE.toLocaleString("fr-FR")} FCFA au total, quelle que soit la formation. Déclarez votre bourse : l'administration la vérifiera et votre solde sera recalculé.`}
                       </p>
                     </div>
                     <button
                       onClick={() => { setScholarshipOpen((v) => !v); setScholarshipMsg(null); }}
                       className="shrink-0 inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[var(--color-fc-primary)]"
                     >
-                      {data.student.scholarshipStatus === "refuse" ? "Redéclarer ma bourse" : "Déclarer ma bourse"}
+                      {data.student.scholarshipStatus === "refuse" ? `Redéclarer ${BOURSE_POUR_ELLES_LABEL}` : `Déclarer ${BOURSE_POUR_ELLES_LABEL}`}
                     </button>
                   </div>
 
@@ -653,10 +657,9 @@ setProfileSaveSuccess(true);
                           <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Type de bourse *</span>
                           <input
                             type="text"
-                            placeholder="ex: Bourse d'excellence, Bourse entreprise..."
+                            readOnly
                             value={scholarshipType}
-                            onChange={(e) => setScholarshipType(e.target.value)}
-                            className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none transition-colors focus:border-[var(--color-fc-primary)]"
+                            className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm font-semibold text-[var(--color-fc-primary)] outline-none"
                           />
                         </label>
                         <label className="block">
@@ -716,12 +719,20 @@ setProfileSaveSuccess(true);
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
                     <h3 className="text-sm font-bold text-emerald-800">
-                      Bourse validée — {data.student.scholarshipPercent ?? 0}% des frais couverts
+                      {data.student.scholarshipType || BOURSE_POUR_ELLES_LABEL} validée
                     </h3>
                     <p className="mt-1 text-xs leading-6 text-emerald-700">
-                      Montant couvert :{" "}
+                      Vous ne payez que{" "}
                       <strong>
-                        {Math.round(((data.student.totalAmount || 0) * (data.student.scholarshipPercent ?? 0)) / 100).toLocaleString("fr-FR")} FCFA
+                        {(data.student.scholarshipPayableAmount ?? BOURSE_POUR_ELLES_PAYABLE).toLocaleString("fr-FR")} FCFA
+                      </strong>{" "}
+                      au total, quelle que soit la formation. Montant couvert par la bourse :{" "}
+                      <strong>
+                        {Math.max(
+                          0,
+                          (data.student.totalAmount || 0) -
+                            (data.student.scholarshipPayableAmount ?? BOURSE_POUR_ELLES_PAYABLE)
+                        ).toLocaleString("fr-FR")} FCFA
                       </strong>{" "}
                       • Nouveau solde à payer :{" "}
                       <strong>{(data.student.remainingAmount || 0).toLocaleString("fr-FR")} FCFA</strong>

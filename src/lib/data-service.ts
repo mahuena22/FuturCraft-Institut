@@ -18,7 +18,12 @@ import { ensureDatabaseSeeded } from "@/db/ensure-seed";
 import { and, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { randomBytes } from "crypto";
 import { sendValidationEmail, sendScholarshipDeclaredEmail, sendScholarshipValidatedEmail } from "@/lib/email";
-import { computeRemainingAfterScholarship, buildInstallments } from "@/lib/scholarship-math";
+import {
+  computeFixedScholarship,
+  buildInstallments,
+  BOURSE_POUR_ELLES_PAYABLE,
+  BOURSE_POUR_ELLES_LABEL,
+} from "@/lib/scholarship-math";
 
 export async function getFormations() {
   await ensureDatabaseSeeded();
@@ -406,18 +411,20 @@ export async function refuseScholarship(data: {
 export async function validateScholarship(data: {
   studentId: number;
   adminName: string;
-  percent: number;
+  payableAmount?: number;
   adminNote?: string;
 }) {
-  const percent = Math.max(0, Math.min(100, Math.round(data.percent)));
   const [student] = await db.select().from(students).where(eq(students.id, data.studentId));
   if (!student) throw new Error("Étudiant introuvable");
   if (student.scholarshipStatus !== "declared") throw new Error("Aucune déclaration de bourse en attente pour cet étudiant");
 
-  const { scholarshipAmount, newRemaining } = computeRemainingAfterScholarship(
+  const payable = Number.isFinite(data.payableAmount) && Number(data.payableAmount) > 0
+    ? Math.round(Number(data.payableAmount))
+    : BOURSE_POUR_ELLES_PAYABLE;
+  const { scholarshipAmount, newRemaining } = computeFixedScholarship(
     student.totalAmount,
     student.paidAmount || 0,
-    percent
+    payable
   );
 
   // Rebuild unpaid schedule lines around the new balance
@@ -436,7 +443,7 @@ export async function validateScholarship(data: {
     for (let i = 0; i < installments.length; i++) {
       await db.insert(paymentSchedules).values({
         studentId: data.studentId,
-        title: `Mensualité ${i + 1} — après bourse (${percent}%)`,
+        title: `Mensualité ${i + 1} — ${BOURSE_POUR_ELLES_LABEL}`,
         amount: installments[i],
         dueDate: `Mois ${i + 1} de formation`,
         status: "en_attente",
@@ -448,7 +455,9 @@ export async function validateScholarship(data: {
     .update(students)
     .set({
       scholarshipStatus: "valide",
-      scholarshipPercent: percent,
+      scholarshipType: BOURSE_POUR_ELLES_LABEL,
+      scholarshipPayableAmount: payable,
+      scholarshipPercent: null,
       scholarshipValidatedBy: data.adminName,
       scholarshipValidatedAt: new Date(),
       scholarshipAdminNote: data.adminNote || null,
@@ -459,8 +468,8 @@ export async function validateScholarship(data: {
 
   await db.insert(notifications).values({
     studentId: data.studentId,
-    title: "Bourse validée 🎉",
-    message: `Votre bourse (${percent}% des frais) a été validée. Montant couvert : ${scholarshipAmount.toLocaleString("fr-FR")} FCFA. Nouveau solde à payer : ${newRemaining.toLocaleString("fr-FR")} FCFA.`,
+    title: "Bourse Pour Elles validée 🎉",
+    message: `Votre bourse a été validée. Montant couvert : ${scholarshipAmount.toLocaleString("fr-FR")} FCFA. Vous ne payez que ${payable.toLocaleString("fr-FR")} FCFA au total, quelle que soit la formation. Nouveau solde à payer : ${newRemaining.toLocaleString("fr-FR")} FCFA.`,
     type: "admission",
   });
 
@@ -469,7 +478,7 @@ export async function validateScholarship(data: {
     lastName: updated.lastName,
     email: updated.email,
     studentNumber: updated.studentNumber,
-    percent,
+    percent: 0,
     amountCovered: scholarshipAmount,
     newRemaining,
   });
@@ -480,10 +489,9 @@ export async function validateScholarship(data: {
 export async function applyScholarshipDirectly(data: {
   studentId: number;
   adminName: string;
-  percent: number;
+  payableAmount?: number;
   adminNote?: string;
 }) {
-  const percent = Math.max(0, Math.min(100, Math.round(data.percent)));
   const [student] = await db.select().from(students).where(eq(students.id, data.studentId));
   if (!student) throw new Error("Étudiant introuvable");
   if (!["inscrit", "actif"].includes(student.status)) {
@@ -493,10 +501,13 @@ export async function applyScholarshipDirectly(data: {
     throw new Error("Une bourse est déjà validée pour cet étudiant");
   }
 
-  const { scholarshipAmount, newRemaining } = computeRemainingAfterScholarship(
+  const payable = Number.isFinite(data.payableAmount) && Number(data.payableAmount) > 0
+    ? Math.round(Number(data.payableAmount))
+    : BOURSE_POUR_ELLES_PAYABLE;
+  const { scholarshipAmount, newRemaining } = computeFixedScholarship(
     student.totalAmount,
     student.paidAmount || 0,
-    percent
+    payable
   );
 
   // Rebuild unpaid schedule lines around the new balance
@@ -515,7 +526,7 @@ export async function applyScholarshipDirectly(data: {
     for (let i = 0; i < installments.length; i++) {
       await db.insert(paymentSchedules).values({
         studentId: data.studentId,
-        title: `Mensualité ${i + 1} — après réduction (${percent}%)`,
+        title: `Mensualité ${i + 1} — ${BOURSE_POUR_ELLES_LABEL}`,
         amount: installments[i],
         dueDate: `Mois ${i + 1} de formation`,
         status: "en_attente",
@@ -528,8 +539,9 @@ export async function applyScholarshipDirectly(data: {
     .set({
       isScholarshipCandidate: true,
       scholarshipStatus: "valide",
-      scholarshipType: data.adminNote ? "Réduction appliquée par l'administration" : "Réduction appliquée par l'administration",
-      scholarshipPercent: percent,
+      scholarshipType: BOURSE_POUR_ELLES_LABEL,
+      scholarshipPayableAmount: payable,
+      scholarshipPercent: null,
       scholarshipValidatedBy: data.adminName,
       scholarshipValidatedAt: new Date(),
       scholarshipAdminNote: data.adminNote || null,
@@ -540,8 +552,8 @@ export async function applyScholarshipDirectly(data: {
 
   await db.insert(notifications).values({
     studentId: data.studentId,
-    title: "Réduction appliquée 🎉",
-    message: `Une réduction de ${percent}% a été appliquée à votre compte. Montant couvert : ${scholarshipAmount.toLocaleString("fr-FR")} FCFA. Nouveau solde à payer : ${newRemaining.toLocaleString("fr-FR")} FCFA.`,
+    title: "Bourse Pour Elles appliquée 🎉",
+    message: `La bourse ${BOURSE_POUR_ELLES_LABEL} a été appliquée à votre compte. Vous ne payez que ${payable.toLocaleString("fr-FR")} FCFA au total, quelle que soit la formation. Nouveau solde à payer : ${newRemaining.toLocaleString("fr-FR")} FCFA.`,
     type: "admission",
   });
 
@@ -550,7 +562,7 @@ export async function applyScholarshipDirectly(data: {
     lastName: updated.lastName,
     email: updated.email,
     studentNumber: updated.studentNumber,
-    percent,
+    percent: 0,
     amountCovered: scholarshipAmount,
     newRemaining,
   });
@@ -577,6 +589,7 @@ export async function getScholarshipRequests() {
       scholarshipType: students.scholarshipType,
       scholarshipProvider: students.scholarshipProvider,
       scholarshipPercent: students.scholarshipPercent,
+      scholarshipPayableAmount: students.scholarshipPayableAmount,
       scholarshipJustificationUrl: students.scholarshipJustificationUrl,
       scholarshipDeclaredAt: students.scholarshipDeclaredAt,
       scholarshipValidatedBy: students.scholarshipValidatedBy,

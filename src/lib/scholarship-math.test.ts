@@ -3,7 +3,9 @@ import test from "node:test";
 import {
   computeScholarshipAmount,
   computeRemainingAfterScholarship,
+  computeFixedScholarship,
   buildInstallments,
+  BOURSE_POUR_ELLES_PAYABLE,
 } from "./scholarship-math";
 
 test("computes scholarship amount from total and percent", () => {
@@ -36,6 +38,34 @@ test("computes remaining after scholarship, never negative", () => {
     scholarshipAmount: 200000,
     newRemaining: 0,
   });
+});
+
+test("Bourse Pour Elles: student pays a fixed 100 000 FCFA whatever the formation", () => {
+  assert.equal(BOURSE_POUR_ELLES_PAYABLE, 100000);
+  assert.deepEqual(computeFixedScholarship(300000, 0), {
+    scholarshipAmount: 200000,
+    newRemaining: 100000,
+    payable: 100000,
+  });
+  assert.deepEqual(computeFixedScholarship(150000, 0), {
+    scholarshipAmount: 50000,
+    newRemaining: 100000,
+    payable: 100000,
+  });
+  assert.deepEqual(computeFixedScholarship(90000, 0), {
+    scholarshipAmount: 0,
+    newRemaining: 90000,
+    payable: 90000, // never pays more than the total
+  });
+});
+
+test("Bourse Pour Elles: already paid amounts reduce the remaining balance", () => {
+  assert.deepEqual(computeFixedScholarship(300000, 40000), {
+    scholarshipAmount: 200000,
+    newRemaining: 60000,
+    payable: 100000,
+  });
+  assert.equal(computeFixedScholarship(300000, 120000).newRemaining, 0);
 });
 
 test("builds installments that sum exactly to the amount", () => {

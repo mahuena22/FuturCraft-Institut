@@ -4,6 +4,7 @@ import { declareScholarship } from "@/lib/data-service";
 import { storeUpload, deleteUpload } from "@/lib/uploads";
 import { db } from "@/db";
 import { students } from "@/db/schema";
+import { BOURSE_POUR_ELLES_LABEL } from "@/lib/scholarship-math";
 import { eq } from "drizzle-orm";
 
 export async function POST(req: NextRequest) {
@@ -29,9 +30,7 @@ export async function POST(req: NextRequest) {
       scholarshipProvider = String(body.scholarshipProvider || "").trim();
     }
 
-    if (!scholarshipType) {
-      return NextResponse.json({ error: "Le type de bourse est requis" }, { status: 400 });
-    }
+    const type = scholarshipType || BOURSE_POUR_ELLES_LABEL;
 
     let justificationUrl: string | null = null;
     if (justificationFile) {
@@ -50,7 +49,7 @@ export async function POST(req: NextRequest) {
 
     const updated = await declareScholarship({
       studentId,
-      scholarshipType,
+      scholarshipType: type,
       scholarshipProvider: scholarshipProvider || undefined,
       justificationUrl,
     });

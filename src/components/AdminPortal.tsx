@@ -36,6 +36,7 @@ import {
   GraduationCap,
 } from "lucide-react";
 import { AdminLiveCharts } from "@/components/admin/AdminCharts";
+import { BOURSE_POUR_ELLES_PAYABLE, BOURSE_POUR_ELLES_LABEL } from "@/lib/scholarship-math";
 
 import { ReminderMonitor } from "./ReminderMonitor";
 
@@ -286,6 +287,7 @@ export function AdminPortal({
     scholarshipType: string | null;
     scholarshipProvider: string | null;
     scholarshipPercent: number | null;
+    scholarshipPayableAmount: number | null;
     scholarshipJustificationUrl: string | null;
     scholarshipDeclaredAt: string | null;
     scholarshipValidatedBy: string | null;
@@ -298,7 +300,7 @@ export function AdminPortal({
 
   // Direct reduction (apply without prior declaration)
   const [reductionTarget, setReductionTarget] = useState<{ id: number; firstName: string; lastName: string; totalAmount: number; paidAmount: number; remainingAmount: number; formationTitle: string | null } | null>(null);
-  const [reductionPercent, setReductionPercent] = useState("30");
+  const [reductionPayable, setReductionPayable] = useState(String(BOURSE_POUR_ELLES_PAYABLE));
   const [reductionNote, setReductionNote] = useState("");
   const [reductionBusy, setReductionBusy] = useState(false);
 
@@ -306,7 +308,7 @@ export function AdminPortal({
   const [startDateTarget, setStartDateTarget] = useState<{ id: number; firstName: string; lastName: string; formationStartDate: string | null } | null>(null);
   const [startDateValue, setStartDateValue] = useState("");
   const [startDateBusy, setStartDateBusy] = useState(false);
-  const [scholarshipPercent, setScholarshipPercent] = useState("50");
+  const [scholarshipPayable, setScholarshipPayable] = useState(String(BOURSE_POUR_ELLES_PAYABLE));
   const [scholarshipActionNote, setScholarshipActionNote] = useState("");
   const [scholarshipBusy, setScholarshipBusy] = useState(false);
 
@@ -354,7 +356,7 @@ export function AdminPortal({
         body: JSON.stringify({
           studentId: scholarshipAction.item.id,
           action: scholarshipAction.mode,
-          percent: Number(scholarshipPercent),
+          payableAmount: Number(scholarshipPayable),
           note: scholarshipActionNote.trim() || undefined,
         }),
       });
@@ -377,9 +379,9 @@ export function AdminPortal({
 
   const handleApplyReduction = async () => {
     if (!reductionTarget) return;
-    const p = Number(reductionPercent);
-    if (!Number.isFinite(p) || p < 0 || p > 100) {
-      window.alert("Pourcentage invalide (0 à 100)");
+    const p = Number(reductionPayable);
+    if (!Number.isFinite(p) || p <= 0) {
+      window.alert("Montant à payer invalide");
       return;
     }
     setReductionBusy(true);
@@ -390,7 +392,7 @@ export function AdminPortal({
         body: JSON.stringify({
           studentId: reductionTarget.id,
           action: "apply",
-          percent: p,
+          payableAmount: p,
           note: reductionNote.trim() || undefined,
         }),
       });
@@ -1444,7 +1446,7 @@ export function AdminPortal({
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h2 className="text-lg font-black text-[var(--color-fc-black)]">Gestion des Bourses</h2>
+                <h2 className="text-lg font-black text-[var(--color-fc-black)]">Gestion des Bourses — {BOURSE_POUR_ELLES_LABEL}</h2>
                 <p className="text-xs text-[var(--color-fc-gray-mid)] mt-1">
                   Déclarations des étudiants boursiers. À la confirmation, l&apos;échéancier et le solde restant sont recalculés automatiquement.
                 </p>
@@ -1484,7 +1486,7 @@ export function AdminPortal({
                             {s.scholarshipStatus === "declared"
                               ? "En attente de confirmation"
                               : s.scholarshipStatus === "valide"
-                              ? `Validée — ${s.scholarshipPercent ?? 0}%`
+                              ? `Validée — ${(s.scholarshipPayableAmount ?? BOURSE_POUR_ELLES_PAYABLE).toLocaleString("fr-FR")} FCFA à payer`
                               : "Refusée"}
                           </span>
                         </div>
@@ -1521,7 +1523,7 @@ export function AdminPortal({
                       {s.scholarshipStatus === "declared" && (
                         <div className="flex flex-col gap-2 lg:items-end">
                           <button
-                            onClick={() => { setScholarshipAction({ item: s, mode: "validate" }); setScholarshipPercent("50"); setScholarshipActionNote(""); }}
+                            onClick={() => { setScholarshipAction({ item: s, mode: "validate" }); setScholarshipPayable(String(BOURSE_POUR_ELLES_PAYABLE)); setScholarshipActionNote(""); }}
                             className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-fc-deep)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)]"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" /> Confirmer la bourse
@@ -1544,7 +1546,7 @@ export function AdminPortal({
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setScholarshipAction(null)}>
                 <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
                   <h3 className="text-base font-bold text-[var(--color-fc-black)]">
-                    {scholarshipAction.mode === "validate" ? "Confirmer la bourse" : "Refuser la déclaration"}
+                    {scholarshipAction.mode === "validate" ? `Confirmer ${BOURSE_POUR_ELLES_LABEL}` : "Refuser la déclaration"}
                   </h3>
                   <p className="mt-1 text-xs text-[var(--color-fc-gray-mid)]">
                     {scholarshipAction.item.firstName} {scholarshipAction.item.lastName} —{" "}
@@ -1555,30 +1557,24 @@ export function AdminPortal({
                   {scholarshipAction.mode === "validate" && (
                     <label className="mt-4 block">
                       <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">
-                        Pourcentage des frais couverts (%) *
+                        {BOURSE_POUR_ELLES_LABEL} — Montant à payer par l&apos;étudiant (FCFA) *
                       </span>
                       <input
                         type="number"
-                        min={0}
-                        max={100}
-                        value={scholarshipPercent}
-                        onChange={(e) => setScholarshipPercent(e.target.value)}
+                        min={1}
+                        value={scholarshipPayable}
+                        onChange={(e) => setScholarshipPayable(e.target.value)}
                         className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]"
                       />
-                      <span className="mt-2 block text-[11px] text-[var(--color-fc-gray-mid)]">
-                        Montant couvert :{" "}
+                      <span className="mt-2 block text-[11px] leading-5 text-[var(--color-fc-gray-mid)]">
+                        Montant à payer : <strong>{(Number(scholarshipPayable) || 0).toLocaleString("fr-FR")} FCFA</strong>, quelle que soit la formation.{" "}
+                        Montant couvert par la bourse :{" "}
                         <strong>
-                          {Math.round(((scholarshipAction.item.totalAmount || 0) * (Number(scholarshipPercent) || 0)) / 100).toLocaleString("fr-FR")} FCFA
+                          {Math.max(0, (scholarshipAction.item.totalAmount || 0) - (Number(scholarshipPayable) || 0)).toLocaleString("fr-FR")} FCFA
                         </strong>{" "}
-                        • Solde après bourse (hors versements déjà effectués) :{" "}
+                        • Nouveau solde :{" "}
                         <strong>
-                          {Math.max(
-                            0,
-                            (scholarshipAction.item.totalAmount || 0) -
-                              (scholarshipAction.item.paidAmount || 0) -
-                              Math.round(((scholarshipAction.item.totalAmount || 0) * (Number(scholarshipPercent) || 0)) / 100)
-                          ).toLocaleString("fr-FR")}{" "}
-                          FCFA
+                          {Math.max(0, (Number(scholarshipPayable) || 0) - (scholarshipAction.item.paidAmount || 0)).toLocaleString("fr-FR")} FCFA
                         </strong>
                       </span>
                     </label>
@@ -3091,7 +3087,7 @@ export function AdminPortal({
       {reductionTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setReductionTarget(null)}>
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-bold text-[var(--color-fc-black)]">Appliquer une réduction (bourse)</h3>
+            <h3 className="text-base font-bold text-[var(--color-fc-black)]">Appliquer {BOURSE_POUR_ELLES_LABEL}</h3>
             <p className="mt-1 text-xs text-[var(--color-fc-gray-mid)]">
               {reductionTarget.firstName} {reductionTarget.lastName} — {reductionTarget.formationTitle || "—"} • Total :{" "}
               {(reductionTarget.totalAmount || 0).toLocaleString("fr-FR")} FCFA • Payé :{" "}
@@ -3100,29 +3096,25 @@ export function AdminPortal({
             </p>
 
             <label className="mt-4 block">
-              <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Pourcentage de réduction (%) *</span>
+              <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">
+                {BOURSE_POUR_ELLES_LABEL} — Montant à payer par l&apos;étudiant (FCFA) *
+              </span>
               <input
                 type="number"
-                min={0}
-                max={100}
-                value={reductionPercent}
-                onChange={(e) => setReductionPercent(e.target.value)}
+                min={1}
+                value={reductionPayable}
+                onChange={(e) => setReductionPayable(e.target.value)}
                 className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]"
               />
-              <span className="mt-2 block text-[11px] text-[var(--color-fc-gray-mid)]">
+              <span className="mt-2 block text-[11px] leading-5 text-[var(--color-fc-gray-mid)]">
+                Montant à payer : <strong>{(Number(reductionPayable) || 0).toLocaleString("fr-FR")} FCFA</strong>, quelle que soit la formation.{" "}
                 Montant couvert :{" "}
                 <strong>
-                  {Math.round(((reductionTarget.totalAmount || 0) * (Number(reductionPercent) || 0)) / 100).toLocaleString("fr-FR")} FCFA
+                  {Math.max(0, (reductionTarget.totalAmount || 0) - (Number(reductionPayable) || 0)).toLocaleString("fr-FR")} FCFA
                 </strong>{" "}
                 • Nouveau solde :{" "}
                 <strong>
-                  {Math.max(
-                    0,
-                    (reductionTarget.totalAmount || 0) -
-                      (reductionTarget.paidAmount || 0) -
-                      Math.round(((reductionTarget.totalAmount || 0) * (Number(reductionPercent) || 0)) / 100)
-                  ).toLocaleString("fr-FR")}{" "}
-                  FCFA
+                  {Math.max(0, (Number(reductionPayable) || 0) - (reductionTarget.paidAmount || 0)).toLocaleString("fr-FR")} FCFA
                 </strong>
               </span>
             </label>

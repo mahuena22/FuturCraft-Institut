@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth, getAdminName } from "@/lib/auth";
 import { getScholarshipRequests, validateScholarship, refuseScholarship, applyScholarshipDirectly } from "@/lib/data-service";
 import { logAudit } from "@/lib/audit";
+import { BOURSE_POUR_ELLES_PAYABLE } from "@/lib/scholarship-math";
 
 export async function GET() {
   const denied = await requireAuth();
@@ -20,40 +21,36 @@ export async function PATCH(req: NextRequest) {
   if (denied) return denied;
   try {
     const body = await req.json();
-    const { studentId, action, percent, note } = body;
-    if (!studentId || !["validate", "refuse"].includes(action)) {
-      return NextResponse.json({ error: "studentId et action (validate|refuse) requis" }, { status: 400 });
+    const { studentId, action, payableAmount, note } = body;
+    if (!studentId || !["validate", "refuse", "apply"].includes(action)) {
+      return NextResponse.json({ error: "studentId et action (validate|refuse|apply) requis" }, { status: 400 });
     }
 
+    const amount = Number.isFinite(Number(payableAmount)) && Number(payableAmount) > 0
+      ? Math.round(Number(payableAmount))
+      : BOURSE_POUR_ELLES_PAYABLE;
+
     if (action === "validate") {
-      const p = Number(percent);
-      if (!Number.isFinite(p) || p < 0 || p > 100) {
-        return NextResponse.json({ error: "Pourcentage de bourse invalide (0 à 100)" }, { status: 400 });
-      }
       const student = await validateScholarship({
         studentId: Number(studentId),
         adminName: getAdminName(),
-        percent: p,
+        payableAmount: amount,
         adminNote: typeof note === "string" ? note.trim() : undefined,
       });
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-      void logAudit({ actor: getAdminName(), action: "validate_scholarship", targetType: "student", targetId: studentId, details: `${p}%${note ? " — " + note : ""}`, ip });
+      void logAudit({ actor: getAdminName(), action: "validate_scholarship", targetType: "student", targetId: studentId, details: `Bourse Pour Elles — ${amount} FCFA${note ? " — " + note : ""}`, ip });
       return NextResponse.json({ success: true, student });
     }
 
     if (action === "apply") {
-      const p = Number(percent);
-      if (!Number.isFinite(p) || p < 0 || p > 100) {
-        return NextResponse.json({ error: "Pourcentage de réduction invalide (0 à 100)" }, { status: 400 });
-      }
       const student = await applyScholarshipDirectly({
         studentId: Number(studentId),
         adminName: getAdminName(),
-        percent: p,
+        payableAmount: amount,
         adminNote: typeof note === "string" ? note.trim() : undefined,
       });
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-      void logAudit({ actor: getAdminName(), action: "apply_reduction", targetType: "student", targetId: studentId, details: `${p}%${note ? " — " + note : ""}`, ip });
+      void logAudit({ actor: getAdminName(), action: "apply_reduction", targetType: "student", targetId: studentId, details: `Bourse Pour Elles — ${amount} FCFA${note ? " — " + note : ""}`, ip });
       return NextResponse.json({ success: true, student });
     }
 
