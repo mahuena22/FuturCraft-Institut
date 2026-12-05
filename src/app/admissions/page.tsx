@@ -15,6 +15,8 @@ import { getFormations } from '@/lib/data-service';
 import { FAQAccordion } from '@/components/FAQAccordion';
 import { PageIntro } from '@/components/PageIntro';
 import { PaymentSimulator } from '@/components/PaymentSimulator';
+import { IntakeCountdown } from '@/components/IntakeCountdown';
+import { formatIntakeDate } from '@/lib/intake';
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -96,10 +98,14 @@ export default async function AdmissionsPage() {
     return (
         <div className="min-h-screen bg-[var(--color-fc-bg)]">
             <PageIntro
-                eyebrow="Admissions ouvertes · Session 2026"
+                eyebrow={`Admissions ouvertes · Rentrée ${formatIntakeDate("fr")}`}
                 title="Un parcours clair pour donner vie à ton projet."
                 description="Découvre les étapes d’admission, compare les tarifs en FCFA et choisis le mode de paiement qui te convient."
             />
+
+            <div className="page-container pt-10 sm:pt-12">
+                <IntakeCountdown label={formatIntakeDate("fr")} />
+            </div>
 
             <div className="page-container -mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
                 {[

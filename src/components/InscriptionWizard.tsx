@@ -21,6 +21,7 @@ import {
   Upload,
 } from "lucide-react";
 import { analytics } from "@/lib/analytics";
+import { NEXT_INTAKE_DATE, formatIntakeDate, daysUntilIntake } from "@/lib/intake";
 
 interface FormationOption {
   id: number;
@@ -61,7 +62,7 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
     formationId: preselectedFormationId ? Number(preselectedFormationId) : formations[0]?.id || 1,
     campus: "Godomey (Cotonou)",
     mode: "Présentiel & Hybride",
-    session: "Session Mars 2026",
+    session: `Session ${formatIntakeDate("fr")}`,
     formationStartDate: "",
 
     // Step 2: Informations personnelles
@@ -373,6 +374,16 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
               </div>
 
               <div>
+                <div className="mb-2 rounded-xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-4">
+                  <p className="text-xs font-bold text-[var(--color-fc-primary)]">
+                    📅 Prochaine rentrée officielle : {formatIntakeDate("fr")}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-6 text-[var(--color-fc-gray-mid)]">
+                    {daysUntilIntake() > 0
+                      ? `Dans ${daysUntilIntake()} jours. Vous pouvez aussi démarrer avant cette date si vous suivez une formation courte (≤ 3 mois).`
+                      : "La rentrée a commencé. Vous pouvez rejoindre une cohorte."}
+                  </p>
+                </div>
                 <label className="block text-xs font-bold text-[var(--color-fc-black)] mb-1.5">
                   Date de début souhaitée (optionnel)
                 </label>
@@ -385,8 +396,8 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
                     }}
                     className="w-full sm:w-auto p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-white text-sm text-[var(--color-fc-black)]"
                   >
-                    <option value="default">Prochaine rentrée prévue (recommandé)</option>
-                    <option value="custom">Choisir une date personnalisée</option>
+                    <option value="default">Prochaine rentrée — {formatIntakeDate("fr")} (recommandé)</option>
+                    <option value="custom">Choisir une date personnalisée (démarrage anticipé)</option>
                   </select>
                   {formData.formationStartDate && (
                     <input

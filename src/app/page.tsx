@@ -27,6 +27,8 @@ import { Reveal } from "@/components/Reveal";
 import { StatCounter } from "@/components/StatCounter";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { OrientationQuiz } from "@/components/OrientationQuiz";
+import { IntakeCountdown } from "@/components/IntakeCountdown";
+import { formatIntakeDate } from "@/lib/intake";
 import { SectionHeading } from "@/components/SectionHeading";
 import { formatTrainingPrice } from "@/lib/format-training-price";
 
@@ -217,6 +219,11 @@ export default async function HomePage() {
                     </div>
                 </div>
             </section>
+
+            {/* NEXT INTAKE COUNTDOWN */}
+            <div className="pt-10 sm:pt-12">
+                <IntakeCountdown label={formatIntakeDate("fr")} />
+            </div>
 
             {/* â”â‚¬â”â‚¬ DOMAINES â”â‚¬â”â‚¬ */}
             <section className="mx-auto max-w-[84rem] px-4 pt-20 sm:px-6 lg:px-10">

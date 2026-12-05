@@ -3,6 +3,7 @@ import { getFormations } from "@/lib/data-service";
 import loadDynamic from "next/dynamic";
 const InscriptionWizard = loadDynamic(() => import("@/components/InscriptionWizard").then((m) => m.InscriptionWizard), { loading: () => <div className="p-12 text-center text-[var(--color-fc-gray-mid)]">Chargement du formulaire...</div> });
 import { ShieldCheck, Headphones, Hash } from "lucide-react";
+import { formatIntakeDate } from "@/lib/intake";
 import { PageIntro } from "@/components/PageIntro";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export default async function InscriptionPage() {
       <PageIntro
         eyebrow="Candidature · Session 2026"
         title="Votre prochain chapitre commence ici."
-        description="Complétez votre dossier en quelques étapes depuis votre téléphone ou votre ordinateur. Notre équipe admissions vous accompagne."
+        description={`Prochaine rentrée officielle : ${formatIntakeDate("fr")}. Complétez votre dossier en quelques étapes depuis votre téléphone ou votre ordinateur. Notre équipe admissions vous accompagne.`}
       />
       <div className="page-container max-w-5xl space-y-10 py-12 sm:py-16">
 
