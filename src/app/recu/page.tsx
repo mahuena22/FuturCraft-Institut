@@ -4,10 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, Search, FileCheck, ArrowRight, QrCode } from "lucide-react";
 import Link from "next/link";
+import { useTranslation } from "@/lib/i18n/provider";
+import { T } from "@/components/T";
 
 export default function ReceiptSearchPage() {
   const [receiptNumber, setReceiptNumber] = useState("");
   const router = useRouter();
+  const { t } = useTranslation();
 
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,9 +27,9 @@ export default function ReceiptSearchPage() {
 
         <div className="mt-6 space-y-3">
           <span className="inline-flex rounded-full bg-[var(--color-fc-surface)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--color-fc-primary)]">Authentification</span>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-[var(--color-fc-black)]">Vérifier un reçu</h1>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight text-[var(--color-fc-black)]"><T k="pages.recuTitle" /></h1>
           <p className="text-sm leading-7 text-[var(--color-fc-gray-mid)]">
-            Saisissez le numéro de reçu (ex : REC-2025-01420) pour confirmer son authenticité.
+            <T k="pages.recuDescription" /> (ex : REC-2025-01420)
           </p>
           <div className="mt-4 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] p-4 text-left text-xs text-[var(--color-fc-gray-mid)]">
             <p className="font-bold text-[var(--color-fc-black)]">Où trouver ces informations ?</p>

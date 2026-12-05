@@ -2,7 +2,7 @@ import { getProjects } from "@/lib/data-service";
 import { ProjectsShowcase } from "@/components/ProjectsShowcase";
 import { Layers } from "lucide-react";
 import Link from "next/link";
-import { PageIntro } from "@/components/PageIntro";
+import { PageIntroI18n } from "@/components/PageIntroI18n";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -16,11 +16,7 @@ export default async function ProjetsPage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-fc-bg)]">
-      <PageIntro
-        eyebrow="Portfolio & réalisations"
-        title="Les idées prennent forme, les projets deviennent réels."
-        description="Chaque parcours donne lieu à une réalisation concrète, développée par les étudiants et présentée à des entreprises partenaires."
-      />
+      <PageIntroI18n eyebrowKey="pages.projetsEyebrow" titleKey="pages.projetsTitle" descriptionKey="pages.projetsDescription" />
       <div className="page-container py-14 sm:py-20">
         {/* Live Project Filter & Modal */}
         <ProjectsShowcase projects={projects} />

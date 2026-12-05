@@ -4,7 +4,7 @@ import loadDynamic from "next/dynamic";
 const InscriptionWizard = loadDynamic(() => import("@/components/InscriptionWizard").then((m) => m.InscriptionWizard), { loading: () => <div className="p-12 text-center text-[var(--color-fc-gray-mid)]">Chargement du formulaire...</div> });
 import { ShieldCheck, Headphones, Hash } from "lucide-react";
 import { formatIntakeDate } from "@/lib/intake";
-import { PageIntro } from "@/components/PageIntro";
+import { PageIntroI18n } from "@/components/PageIntroI18n";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -18,11 +18,7 @@ export default async function InscriptionPage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-fc-bg)]">
-      <PageIntro
-        eyebrow="Candidature · Session 2026"
-        title="Votre prochain chapitre commence ici."
-        description={`Prochaine rentrée officielle : ${formatIntakeDate("fr")}. Complétez votre dossier en quelques étapes depuis votre téléphone ou votre ordinateur. Notre équipe admissions vous accompagne.`}
-      />
+      <PageIntroI18n eyebrowKey="pages.inscriptionEyebrow" titleKey="pages.inscriptionTitle" descriptionKey="pages.inscriptionDescription" />
       <div className="page-container max-w-5xl space-y-10 py-12 sm:py-16">
 
         {/* Wizard wrapped in Suspense for useSearchParams */}

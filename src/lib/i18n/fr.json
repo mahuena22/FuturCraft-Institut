@@ -14,14 +14,26 @@
     "accederEspace": "Accéder à Mon Espace Étudiant",
     "verifierRecu": "Vérifier un reçu",
     "administration": "Administration",
-    "menu": "Menu"
+    "menu": "Menu",
+    "nosFormations": "Nos formations",
+    "allFormations": "Voir toutes les formations",
+    "parcours": "parcours"
   },
   "hero": {
     "title": "Apprends un métier.",
     "subtitle": "Construis ta place.",
     "description": "Des formations pratiques en développement, IA, design, audiovisuel et métiers du digital. On apprend en faisant, avec des projets réels et un accompagnement de proximité.",
-    "cta": "Découvrir les formations",
-    "ctaSecondary": "Parler à un conseiller"
+    "cta": "Candidater maintenant",
+    "ctaSecondary": "Explorer les formations",
+    "statFormations": "12 formations",
+    "statFormationsDetail": "métiers du numérique",
+    "statPractice": "Pratique d'abord",
+    "statPracticeDetail": "projets & ateliers",
+    "nextStep": "Prochaine étape",
+    "cohorte": "Rejoins une cohorte et travaille sur un vrai projet.",
+    "badge1": "Godomey",
+    "badge2": "Mentorat",
+    "badge3": "Portfolio"
   },
   "home": {
     "domainesEyebrow": "Domaines",
@@ -31,7 +43,54 @@
     "formationsDescription": "Choisis un parcours pratique, construis un portfolio et prépare-toi aux opportunités du numérique.",
     "allFormations": "Toutes les formations",
     "testimonialsEyebrow": "Témoignages",
-    "from": "À partir de"
+    "testimonialsTitle": "Ce que disent nos apprenants",
+    "testimonialsDescription": "Des retours honnêtes d'apprenants qui ont suivi les formations FuturCraft.",
+    "from": "À partir de",
+    "proofFormations": "Formations pratiques",
+    "proofLearners": "Apprenants accompagnés",
+    "proofPartners": "Partenaires & entreprises",
+    "proofCampus": "Campus à Godomey",
+    "orientationEyebrow": "Orientation",
+    "orientationTitle": "Quelle formation est faite pour toi ?",
+    "orientationDescription": "Réponds à trois questions et nous te suggérons un parcours. Un conseiller peut t'aider à choisir."
+  },
+  "pages": {
+    "admissionsEyebrow": "Admissions ouvertes",
+    "admissionsTitle": "Un parcours clair pour donner vie à ton projet.",
+    "admissionsDescription": "Découvre les étapes d'admission, compare les tarifs en FCFA et choisis le mode de paiement qui te convient.",
+    "inscriptionEyebrow": "Candidature",
+    "inscriptionTitle": "Votre prochain chapitre commence ici.",
+    "inscriptionDescription": "Complétez votre dossier en quelques étapes depuis votre téléphone ou votre ordinateur. Notre équipe admissions vous accompagne.",
+    "formationsEyebrow": "Catalogue",
+    "formationsTitle": "Toutes les formations",
+    "formationsDescription": "Découvrez nos 12 formations pratiques aux métiers du numérique à Godomey, au Bénin.",
+    "actualitesEyebrow": "Insights & médias",
+    "actualitesTitle": "Actualités & publications",
+    "actualitesDescription": "Tendances de la tech en Afrique, conseils carrière et retours sur nos promotions.",
+    "faqEyebrow": "Questions fréquentes",
+    "faqTitle": "Tout ce que tu dois savoir avant de candidater.",
+    "faqDescription": "Les réponses aux questions les plus courantes sur les formations, admissions, paiements, certifications et la vie sur le campus.",
+    "institutEyebrow": "L'institut d'excellence",
+    "institutTitle": "Bâtir la prochaine génération de talents numériques africains.",
+    "institutDescription": "Nous ne formons pas simplement des étudiants. Nous aidons une génération à construire, créer et transformer son avenir.",
+    "entreprisesEyebrow": "Écosystème professionnel & talents",
+    "entreprisesTitle": "Rencontrez les talents qui feront avancer vos projets.",
+    "entreprisesDescription": "Accédez aux profils formés sur des cas réels, prêts à intégrer vos équipes techniques, créatives ou marketing.",
+    "projetsEyebrow": "Portfolio & réalisations",
+    "projetsTitle": "Les idées prennent forme, les projets deviennent réels.",
+    "projetsDescription": "Chaque parcours donne lieu à une réalisation concrète, développée par les étudiants et présentée à des entreprises partenaires.",
+    "vieEyebrow": "Immersion & communauté",
+    "vieTitle": "La vie sur le campus.",
+    "vieDescription": "Découvrez la vie du campus, les ateliers pratiques, les hackathons et les moments partagés qui font grandir chaque talent.",
+    "contactEyebrow": "Échange direct & orientation",
+    "contactTitle": "Parlons de votre prochain projet.",
+    "contactDescription": "Nos équipes pédagogiques et administratives sont à votre écoute pour vous guider vers le métier du numérique qui vous correspond.",
+    "recuEyebrow": "Vérification de reçu",
+    "recuTitle": "Vérifier un reçu",
+    "recuDescription": "Saisissez le numéro de reçu et son code de vérification pour confirmer son authenticité.",
+    "alumniEyebrow": "Réseau & communauté",
+    "alumniTitle": "Espace Alumni FuturCraft",
+    "alumniDescription": "Un réseau d'anciens étudiants pour partager des opportunités, mentorat et expériences."
   },
   "common": {
     "loading": "Chargement...",
@@ -48,7 +107,11 @@
     "search": "Rechercher",
     "filter": "Filtrer",
     "all": "Tous",
-    "fcfa": "FCFA"
+    "fcfa": "FCFA",
+    "viewAll": "Voir tout",
+    "readMore": "Lire l'article",
+    "download": "Télécharger",
+    "contactUs": "Nous contacter"
   },
   "footer": {
     "about": "Institut de formation pratique aux métiers du numérique à Abomey-Calavi.",
@@ -67,7 +130,7 @@
     "verifierRecu": "Vérifier un reçu",
     "admin": "Admin",
     "mentionsLegales": "Mentions légales",
-    "confidentialite": "Confidentialité",
+    "confidentialite": "Politique de confidentialité",
     "conditions": "Conditions"
   }
 }

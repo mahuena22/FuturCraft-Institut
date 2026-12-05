@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { getFormations } from '@/lib/data-service';
 import { FAQAccordion } from '@/components/FAQAccordion';
-import { PageIntro } from '@/components/PageIntro';
+import { PageIntroI18n } from '@/components/PageIntroI18n';
 import { PaymentSimulator } from '@/components/PaymentSimulator';
 import { IntakeCountdown } from '@/components/IntakeCountdown';
 import { formatIntakeDate } from '@/lib/intake';
@@ -97,11 +97,7 @@ export default async function AdmissionsPage() {
 
     return (
         <div className="min-h-screen bg-[var(--color-fc-bg)]">
-            <PageIntro
-                eyebrow={`Admissions ouvertes · Rentrée ${formatIntakeDate("fr")}`}
-                title="Un parcours clair pour donner vie à ton projet."
-                description="Découvre les étapes d’admission, compare les tarifs en FCFA et choisis le mode de paiement qui te convient."
-            />
+            <PageIntroI18n eyebrowKey="pages.admissionsEyebrow" titleKey="pages.admissionsTitle" descriptionKey="pages.admissionsDescription" />
 
             <div className="page-container pt-10 sm:pt-12">
                 <IntakeCountdown label={formatIntakeDate("fr")} />

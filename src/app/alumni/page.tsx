@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Users, Briefcase, GraduationCap, ArrowRight } from "lucide-react";
-import { PageIntro } from "@/components/PageIntro";
+import { PageIntroI18n } from "@/components/PageIntroI18n";
 
 export const revalidate = 3600;
 export const metadata = {
@@ -12,11 +12,7 @@ export const metadata = {
 export default function AlumniPage() {
   return (
     <div className="min-h-screen bg-[var(--color-fc-bg)]">
-      <PageIntro
-        eyebrow="Réseau & communauté"
-        title="Espace Alumni FuturCraft"
-        description="Un réseau d'anciens étudiants pour partager des opportunités, mentorat et expériences."
-      />
+      <PageIntroI18n eyebrowKey="pages.alumniEyebrow" titleKey="pages.alumniTitle" descriptionKey="pages.alumniDescription" />
       <div className="page-container max-w-4xl py-14 sm:py-20">
         <div className="grid gap-6 md:grid-cols-3">
           <div className="rounded-2xl border border-[var(--color-fc-gray-light)] bg-white p-6">

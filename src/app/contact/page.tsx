@@ -12,7 +12,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { PageIntro } from "@/components/PageIntro";
+import { PageIntroI18n } from "@/components/PageIntroI18n";
 
 export default function ContactPage() {
   const [form, setForm] = useState({
@@ -57,11 +57,7 @@ export default function ContactPage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-fc-bg)]">
-      <PageIntro
-        eyebrow="Échange direct & orientation"
-        title="Parlons de votre prochain projet."
-        description="Nos équipes pédagogiques et administratives sont à votre écoute pour vous guider vers le métier du numérique qui vous correspond."
-      />
+      <PageIntroI18n eyebrowKey="pages.contactEyebrow" titleKey="pages.contactTitle" descriptionKey="pages.contactDescription" />
       <div className="page-container py-12 sm:py-16">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="space-y-6 lg:col-span-5">

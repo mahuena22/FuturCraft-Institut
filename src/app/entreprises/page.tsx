@@ -1,7 +1,7 @@
 import { getCompanyOffers, getValidatedStudentTalents } from "@/lib/data-service";
 import { CompanyPortal } from "@/components/CompanyPortal";
 import { Building2, CheckCircle2 } from "lucide-react";
-import { PageIntro } from "@/components/PageIntro";
+import { PageIntroI18n } from "@/components/PageIntroI18n";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -18,11 +18,7 @@ export default async function EntreprisesPage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-fc-bg)]">
-      <PageIntro
-        eyebrow="Écosystème professionnel & talents"
-        title="Rencontrez les talents qui feront avancer vos projets."
-        description="Accédez aux profils formés sur des cas réels, prêts à intégrer vos équipes techniques, créatives ou marketing."
-      />
+      <PageIntroI18n eyebrowKey="pages.entreprisesEyebrow" titleKey="pages.entreprisesTitle" descriptionKey="pages.entreprisesDescription" />
       <div className="page-container py-14 sm:py-20">
         {/* Interactive Company Component */}
         <CompanyPortal initialOffers={offers} initialTalents={talents} />

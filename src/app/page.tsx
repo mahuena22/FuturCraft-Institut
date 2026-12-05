@@ -29,6 +29,7 @@ import { NewsletterForm } from "@/components/NewsletterForm";
 import { OrientationQuiz } from "@/components/OrientationQuiz";
 import { IntakeCountdown } from "@/components/IntakeCountdown";
 import { formatIntakeDate } from "@/lib/intake";
+import { T } from "@/components/T";
 import { SectionHeading } from "@/components/SectionHeading";
 import { formatTrainingPrice } from "@/lib/format-training-price";
 
@@ -156,38 +157,38 @@ export default async function HomePage() {
                 <div className="relative mx-auto grid min-h-[88vh] max-w-[84rem] items-center gap-12 px-4 pt-14 pb-24 sm:px-6 sm:pt-16 sm:pb-24 lg:grid-cols-[1.1fr_0.9fr] lg:px-10 lg:pt-20 lg:pb-28">
                     <div>
                         <h1 className="animate-fade-up font-display text-5xl font-extrabold leading-[0.95] tracking-[-0.06em] sm:text-6xl lg:text-[5.25rem]">
-                            Apprends un métier.
+                            <T k="hero.title" />
                             <span className="mt-1 block text-[var(--color-fc-cyan)]">
-                                Construis ta place.
+                                <T k="hero.subtitle" />
                             </span>
                         </h1>
                         <p className="animate-fade-up delay-200 mt-8 max-w-xl text-base leading-8 text-white/72 sm:text-lg">
-                            Des formations pratiques en développement, IA, design, audiovisuel et métiers du digital. On apprend en faisant, avec des projets réels et un accompagnement de proximité.
+                            <T k="hero.description" />
                         </p>
                         <div className="animate-fade-up delay-300 mt-10 flex flex-col gap-3 sm:flex-row">
                             <Link
                                 href="/inscription"
                                 className="group inline-flex items-center justify-center gap-2 rounded-2xl bg-[var(--color-fc-cyan)] px-7 py-4 text-sm font-extrabold text-[#06122f] shadow-[0_20px_40px_-12px_rgba(20,163,199,0.45)] transition-all hover:-translate-y-0.5 hover:bg-white"
                             >
-                                Candidater maintenant
+                                <T k="hero.cta" />
                                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                             </Link>
                             <Link
                                 href="/formations"
                                 className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/[0.04] px-7 py-4 text-sm font-bold text-white backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-white/40 hover:bg-white/10"
                             >
-                                Explorer les formations
+                                <T k="hero.ctaSecondary" />
                                 <ArrowUpRight className="h-4 w-4 text-[var(--color-fc-cyan)]" />
                             </Link>
                         </div>
                         <div className="animate-fade-up delay-400 mt-12 flex flex-wrap gap-x-8 gap-y-4 border-t border-white/10 pt-8 text-sm text-white/65">
                             <div className="flex items-center gap-3">
                                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/8 text-[var(--color-fc-cyan)]"><BookOpen className="h-4 w-4" /></span>
-                                <span><strong className="block text-white">12 formations</strong>métiers du numérique</span>
+                                <span><strong className="block text-white"><T k="hero.statFormations" /></strong><T k="hero.statFormationsDetail" /></span>
                             </div>
                             <div className="flex items-center gap-3">
                                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/8 text-[var(--color-fc-cyan)]"><Target className="h-4 w-4" /></span>
-                                <span><strong className="block text-white">Pratique d&apos;abord</strong>projets & ateliers</span>
+                                <span><strong className="block text-white"><T k="hero.statPractice" /></strong><T k="hero.statPracticeDetail" /></span>
                             </div>
                         </div>
                     </div>
@@ -206,12 +207,12 @@ export default async function HomePage() {
                             <div className="absolute inset-0 bg-[#06122f]/35" />
                             <div className="absolute bottom-0 left-0 right-0 p-6">
                                 <div className="rounded-2xl border border-white/15 bg-[#06122f]/80 p-5 backdrop-blur-md animate-fade-up delay-500">
-                                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--color-fc-cyan)]">Prochaine étape</p>
-                                    <p className="mt-2 font-display text-xl font-bold">Rejoins une cohorte et travaille sur un vrai projet.</p>
+                                    <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--color-fc-cyan)]"><T k="hero.nextStep" /></p>
+                                    <p className="mt-2 font-display text-xl font-bold"><T k="hero.cohorte" /></p>
                                     <div className="mt-4 flex items-center gap-3 text-xs text-white/70">
-                                        <span className="rounded-full bg-white/10 px-3 py-1">Godomey</span>
-                                        <span className="rounded-full bg-white/10 px-3 py-1">Mentorat</span>
-                                        <span className="rounded-full bg-white/10 px-3 py-1">Portfolio</span>
+                                        <span className="rounded-full bg-white/10 px-3 py-1"><T k="hero.badge1" /></span>
+                                        <span className="rounded-full bg-white/10 px-3 py-1"><T k="hero.badge2" /></span>
+                                        <span className="rounded-full bg-white/10 px-3 py-1"><T k="hero.badge3" /></span>
                                     </div>
                                 </div>
                             </div>
@@ -228,8 +229,8 @@ export default async function HomePage() {
             {/* â”â‚¬â”â‚¬ DOMAINES â”â‚¬â”â‚¬ */}
             <section className="mx-auto max-w-[84rem] px-4 pt-20 sm:px-6 lg:px-10">
                 <div className="text-center">
-                    <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[var(--color-fc-cyan)]">Domaines</p>
-                    <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[var(--color-fc-black)] sm:text-3xl">Explore nos métiers du numérique</h2>
+                    <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[var(--color-fc-cyan)]"><T k="home.domainesEyebrow" /></p>
+                    <h2 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-[var(--color-fc-black)] sm:text-3xl"><T k="home.domainesTitle" /></h2>
                 </div>
                 <div className="mt-8 flex flex-wrap justify-center gap-3 sm:gap-4">
                     {domainIcons.map(({ label, short, href, icon: Icon }) => (

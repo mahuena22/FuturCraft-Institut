@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import { Suspense } from "react";
 import { Compass } from "lucide-react";
-import { PageIntro } from "@/components/PageIntro";
+import { PageIntroI18n } from "@/components/PageIntroI18n";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -34,11 +34,7 @@ export default async function FormationsPage() {
   return (
     <div className="min-h-screen bg-[var(--color-fc-bg)]">
 
-      <PageIntro
-        eyebrow="Catalogue officiel · Admissions ouvertes"
-        title="Des formations pour les métiers qui transforment le numérique."
-        description="Du développement logiciel à l’intelligence artificielle, apprends en pratiquant sur des projets concrets, accompagné par des professionnels."
-      />
+      <PageIntroI18n eyebrowKey="pages.formationsEyebrow" titleKey="pages.formationsTitle" descriptionKey="pages.formationsDescription" />
 
       {/* ── Main Content ── */}
       <div className="page-container py-14 sm:py-20">

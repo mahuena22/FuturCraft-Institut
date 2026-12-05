@@ -11,7 +11,7 @@ import {
     Coffee,
     Code2,
 } from 'lucide-react';
-import { PageIntro } from '@/components/PageIntro';
+import { PageIntroI18n } from '@/components/PageIntroI18n';
 
 export const revalidate = 3600;
 export const metadata = {
@@ -63,11 +63,7 @@ export default async function ViePage() {
 
     return (
         <div className="min-h-screen bg-[var(--color-fc-bg)]">
-            <PageIntro
-                eyebrow="Immersion & communauté"
-                title="La vie sur le campus."
-                description="Découvrez la vie du campus, les ateliers pratiques, les hackathons et les moments partagés qui font grandir chaque talent."
-            />
+            <PageIntroI18n eyebrowKey="pages.vieEyebrow" titleKey="pages.vieTitle" descriptionKey="pages.vieDescription" />
 
             <div className="page-container space-y-16 py-14 sm:py-20">
                 {/* Événements à venir */}

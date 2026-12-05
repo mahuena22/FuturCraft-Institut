@@ -10,7 +10,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import Link from "next/link";
-import { PageIntro } from "@/components/PageIntro";
+import { PageIntroI18n } from "@/components/PageIntroI18n";
 
 export const revalidate = 3600;
 
@@ -59,11 +59,7 @@ export default function InstitutPage() {
 
   return (
     <div className="min-h-screen bg-[var(--color-fc-bg)]">
-      <PageIntro
-        eyebrow="L'institut d'excellence"
-        title="Bâtir la prochaine génération de talents numériques africains."
-        description="Nous ne formons pas simplement des étudiants. Nous aidons une génération à construire, créer et transformer son avenir."
-      />
+      <PageIntroI18n eyebrowKey="pages.institutEyebrow" titleKey="pages.institutTitle" descriptionKey="pages.institutDescription" />
 
       <section className="page-container py-14 sm:py-20 lg:py-24">
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-16">

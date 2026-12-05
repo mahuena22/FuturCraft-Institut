@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HelpCircle, ArrowRight } from "lucide-react";
-import { PageIntro } from "@/components/PageIntro";
+import { PageIntroI18n } from "@/components/PageIntroI18n";
 import { FAQAccordion } from "@/components/FAQAccordion";
 
 export const revalidate = 300;
@@ -26,11 +26,7 @@ const faqs = [
 export default function FAQPage() {
   return (
     <div className="min-h-screen bg-[var(--color-fc-bg)]">
-      <PageIntro
-        eyebrow="Questions fréquentes"
-        title="Tout ce que tu dois savoir avant de candidater."
-        description="Les réponses aux questions les plus courantes sur les formations, admissions, paiements, certifications et la vie sur le campus."
-      />
+      <PageIntroI18n eyebrowKey="pages.faqEyebrow" titleKey="pages.faqTitle" descriptionKey="pages.faqDescription" />
       <div className="page-container max-w-3xl py-14 sm:py-20">
         <FAQAccordion faqs={faqs} />
         <div className="mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row">
