@@ -31,6 +31,9 @@ export async function GET() {
         formationId: students.formationId,
         formationTitle: formations.title,
         formationSlug: formations.slug,
+        candidateStatus: students.candidateStatus,
+        previousYear: students.previousYear,
+        previousStudentNumber: students.previousStudentNumber,
         validatedAt: students.validatedAt,
         createdAt: students.createdAt,
       })

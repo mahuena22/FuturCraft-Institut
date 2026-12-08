@@ -153,6 +153,9 @@ export async function createStudentWithPlan(data: {
   residenceCountry?: string;
   isScholarshipCandidate?: boolean;
   formationStartDate?: string;
+  candidateStatus?: string;
+  previousYear?: string;
+  previousStudentNumber?: string;
 }) {
   await ensureDatabaseSeeded();
 
@@ -191,6 +194,12 @@ export async function createStudentWithPlan(data: {
       remainingAmount: total,
       isScholarshipCandidate: Boolean(data.isScholarshipCandidate),
       formationStartDate: data.formationStartDate ? String(data.formationStartDate).trim() : null,
+      candidateStatus: data.candidateStatus === "ancien" ? "ancien" : "nouveau",
+      previousYear: data.candidateStatus === "ancien" && data.previousYear ? String(data.previousYear).trim() : null,
+      previousStudentNumber:
+        data.candidateStatus === "ancien" && data.previousStudentNumber
+          ? String(data.previousStudentNumber).trim()
+          : null,
     })
     .returning();
 

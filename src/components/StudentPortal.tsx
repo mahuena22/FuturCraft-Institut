@@ -55,6 +55,9 @@ interface StudentData {
     cvUrl: string | null;
     moduleProgress?: string | null;
     formationStartDate?: string | null;
+    candidateStatus?: string | null;
+    previousYear?: string | null;
+    previousStudentNumber?: string | null;
     studyLevel: string | null;
     status: string;
     totalAmount: number;
@@ -1202,6 +1205,14 @@ setProfileSaveSuccess(true);
                 {data.student.formationStartDate && (
                   <span>📅 Début : <strong>{new Date(data.student.formationStartDate).toLocaleDateString("fr-FR")}</strong></span>
                 )}
+                <span>
+                  👤 Profil :{" "}
+                  <strong>
+                    {data.student.candidateStatus === "ancien"
+                      ? `Ancien étudiant (${data.student.previousYear || "année non précisée"})`
+                      : "Nouveau candidat"}
+                  </strong>
+                </span>
               </div>
             </div>
 

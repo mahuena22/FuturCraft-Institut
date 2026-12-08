@@ -62,7 +62,9 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
     formationId: preselectedFormationId ? Number(preselectedFormationId) : formations[0]?.id || 1,
     campus: "Godomey (Cotonou)",
     mode: "Présentiel & Hybride",
-    session: `Session ${formatIntakeDate("fr")}`,
+    candidateStatus: "nouveau",
+    previousYear: "",
+    previousStudentNumber: "",
     formationStartDate: "",
 
     // Step 2: Informations personnelles
@@ -123,6 +125,9 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
     if (step === 1) {
       if (!formData.formationId) {
         errs.formationId = "Veuillez sélectionner une formation.";
+      }
+      if (formData.candidateStatus === "ancien" && !formData.previousYear) {
+        errs.previousYear = "Veuillez indiquer l'année de votre première inscription.";
       }
     } else if (step === 2) {
       if (!formData.lastName.trim()) errs.lastName = "Le nom est obligatoire.";
@@ -347,15 +352,16 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[var(--color-fc-black)] mb-1.5">Session / Promotion *</label>
+                  <label className="block text-xs font-bold text-[var(--color-fc-black)] mb-1.5">
+                    Avez-vous déjà étudié à FuturCraft ? *
+                  </label>
                   <select
-                    value={formData.session}
-                    onChange={(e) => updateField("session", e.target.value)}
+                    value={formData.candidateStatus}
+                    onChange={(e) => updateField("candidateStatus", e.target.value)}
                     className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-white text-sm text-[var(--color-fc-black)]"
                   >
-                    <option value="Session Mars 2026">Session Mars 2026</option>
-                    <option value="Session Mai 2026">Session Mai 2026</option>
-                    <option value="Session Cohorte Été 2026">Session Cohorte Été 2026</option>
+                    <option value="nouveau">Je suis un nouveau candidat</option>
+                    <option value="ancien">Je suis un ancien étudiant (réinscription)</option>
                   </select>
                 </div>
 
@@ -372,6 +378,46 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
                   </select>
                 </div>
               </div>
+
+              {formData.candidateStatus === "ancien" && (
+                <div className="rounded-2xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-4">
+                  <p className="text-xs font-bold text-[var(--color-fc-primary)]">Informations sur votre première inscription</p>
+                  <p className="mt-1 text-[11px] leading-5 text-[var(--color-fc-gray-mid)]">
+                    Ces informations permettent à l&apos;administration de retrouver votre dossier existant et d&apos;éviter un doublon.
+                  </p>
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">
+                        Année de votre première inscription *
+                      </span>
+                      <select
+                        value={formData.previousYear}
+                        onChange={(e) => updateField("previousYear", e.target.value)}
+                        className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-white text-sm text-[var(--color-fc-black)]"
+                      >
+                        <option value="">Choisir une année</option>
+                        <option value="2024">2024</option>
+                        <option value="2025">2025</option>
+                        <option value="2026">2026</option>
+                        <option value="Autre">Autre / je ne me souviens pas</option>
+                      </select>
+                      {renderFieldError("previousYear")}
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">
+                        Ancien matricule (si vous l&apos;avez)
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="ex: FC-2025-0142"
+                        value={formData.previousStudentNumber}
+                        onChange={(e) => updateField("previousStudentNumber", e.target.value.toUpperCase())}
+                        className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-white text-sm text-[var(--color-fc-black)]"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
 
               <div>
                 <div className="mb-2 rounded-xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-4">
@@ -783,7 +829,10 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
                   <span className="text-[var(--color-fc-gray-mid)] block mb-0.5">Formation choisie :</span>
                   <span className="font-bold text-[var(--color-fc-black)] text-sm">{selectedFormation?.title}</span>
                   <span className="text-[var(--color-fc-gray-mid)] block text-[11px] mt-0.5">
-                    {formData.campus} • {formData.session}
+                    {formData.campus} •{" "}
+                    {formData.candidateStatus === "ancien"
+                      ? `Ancien étudiant (${formData.previousYear || "année non précisée"})`
+                      : "Nouveau candidat"}
                   </span>
                 </div>
 
