@@ -25,6 +25,7 @@ import {
   Pen,
   Phone,
   HelpCircle,
+  ShieldCheck,
 } from "lucide-react";
 
 import { LanguageSwitcher, useTranslation } from "@/lib/i18n/provider";
@@ -37,6 +38,7 @@ const formations = [
   { label: "Marketing Digital", short: "Marketing", href: "/formation/marketing-digital", icon: TrendingUp },
   { label: "Graphisme & Sérigraphie", short: "Graphisme", href: "/formation/graphisme-et-serigraphie", icon: Pen },
   { label: "Audiovisuel & Montage", short: "Audiovisuel", href: "/formation/photographie-cadrage-et-montage-video", icon: Camera },
+  { label: "Cybersécurité", short: "Cybersécurité", href: "/formation/cybersecurite", icon: ShieldCheck },
 ];
 
 export function Header() {

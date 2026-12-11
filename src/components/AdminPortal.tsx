@@ -176,7 +176,12 @@ interface AdmissionItem {
   validationNote: string | null;
   validatedBy: string | null;
   formationTitle: string | null;
+  formationSlug: string | null;
   verificationCode: string | null;
+  candidateStatus: string | null;
+  previousYear: string | null;
+  previousStudentNumber: string | null;
+  formationStartDate: string | null;
   createdAt: string;
 }
 
@@ -314,6 +319,25 @@ export function AdminPortal({
   const [startDateTarget, setStartDateTarget] = useState<{ id: number; firstName: string; lastName: string; formationStartDate: string | null } | null>(null);
   const [startDateValue, setStartDateValue] = useState("");
   const [startDateBusy, setStartDateBusy] = useState(false);
+
+  // Edit student profile
+  const [editingStudent, setEditingStudent] = useState<AdmissionItem | null>(null);
+  const [editForm, setEditForm] = useState<{
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    city: string;
+    formationId: number;
+    status: string;
+    formationStartDate: string;
+  }>({ firstName: "", lastName: "", email: "", phone: "", city: "", formationId: 0, status: "actif", formationStartDate: "" });
+  const [editBusy, setEditBusy] = useState(false);
+
+  // Delete student
+  const [deleteTarget, setDeleteTarget] = useState<AdmissionItem | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [scholarshipPayable, setScholarshipPayable] = useState(String(BOURSE_POUR_ELLES_PAYABLE));
   const [scholarshipActionNote, setScholarshipActionNote] = useState("");
   const [scholarshipBusy, setScholarshipBusy] = useState(false);
@@ -432,6 +456,64 @@ export function AdminPortal({
       window.alert(e?.message || "Erreur");
     } finally {
       setStartDateBusy(false);
+    }
+  };
+
+  const openEditStudent = (a: AdmissionItem) => {
+    const formation = formationsList.find((f) => f.slug === a.formationSlug || f.title === a.formationTitle);
+    setEditForm({
+      firstName: a.firstName,
+      lastName: a.lastName,
+      email: a.email,
+      phone: a.phone,
+      city: a.city || "",
+      formationId: formation?.id || formationsList[0]?.id || 0,
+      status: a.status,
+      formationStartDate: a.formationStartDate || "",
+    });
+    setEditingStudent(a);
+  };
+
+  const handleSaveStudent = async () => {
+    if (!editingStudent) return;
+    setEditBusy(true);
+    try {
+      const res = await fetch(`/api/students/${editingStudent.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editForm),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de la mise à jour");
+      window.alert("Profil étudiant mis à jour (filière, coordonnées et statut).");
+      setEditingStudent(null);
+      await reloadData();
+    } catch (e: any) {
+      window.alert(e?.message || "Erreur");
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  const handleDeleteStudent = async () => {
+    if (!deleteTarget) return;
+    if (deleteConfirm.trim().toUpperCase() !== "SUPPRIMER") {
+      window.alert("Tapez SUPPRIMER pour confirmer la suppression définitive.");
+      return;
+    }
+    setDeleteBusy(true);
+    try {
+      const res = await fetch(`/api/students/${deleteTarget.id}`, { method: "DELETE" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de la suppression");
+      window.alert("Profil étudiant supprimé définitivement.");
+      setDeleteTarget(null);
+      setDeleteConfirm("");
+      await reloadData();
+    } catch (e: any) {
+      window.alert(e?.message || "Erreur");
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -1437,6 +1519,18 @@ export function AdminPortal({
                                 className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-[var(--color-fc-primary)] bg-[var(--color-fc-surface)] border border-[var(--color-fc-primary)]/20 hover:bg-[var(--color-fc-primary)]/10 transition-colors"
                               >
                                 📅 Rentrée
+                              </button>
+                              <button
+                                onClick={() => openEditStudent(a)}
+                                className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-[var(--color-fc-black)] bg-white border border-[var(--color-fc-gray-light)] hover:border-[var(--color-fc-primary)]/30 transition-colors"
+                              >
+                                Modifier
+                              </button>
+                              <button
+                                onClick={() => { setDeleteTarget(a); setDeleteConfirm(""); }}
+                                className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 hover:bg-rose-100 transition-colors"
+                              >
+                                Supprimer
                               </button>
                             </td>
                           </tr>
@@ -3198,6 +3292,93 @@ export function AdminPortal({
                 className="rounded-xl bg-[var(--color-fc-deep)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)] disabled:opacity-60"
               >
                 {startDateBusy ? "Enregistrement..." : "Enregistrer"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingStudent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setEditingStudent(null)}>
+          <div className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-bold text-[var(--color-fc-black)]">
+              Modifier le profil — {editingStudent.firstName} {editingStudent.lastName}
+            </h3>
+            <p className="mt-1 text-xs text-[var(--color-fc-gray-mid)]">
+              Matricule {editingStudent.studentNumber}. Vous pouvez corriger la filière d&apos;inscription en cas d&apos;erreur.
+            </p>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Prénom</span>
+                <input type="text" value={editForm.firstName} onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })} className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]" />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Nom</span>
+                <input type="text" value={editForm.lastName} onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })} className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]" />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Email</span>
+                <input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]" />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Téléphone</span>
+                <input type="text" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]" />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Ville</span>
+                <input type="text" value={editForm.city} onChange={(e) => setEditForm({ ...editForm, city: e.target.value })} className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]" />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Filière d&apos;inscription *</span>
+                <select value={editForm.formationId} onChange={(e) => setEditForm({ ...editForm, formationId: Number(e.target.value) })} className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]">
+                  {formationsList.map((f) => (
+                    <option key={f.id} value={f.id}>{f.title} — {f.duration}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Statut</span>
+                <select value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })} className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]">
+                  {["preinscrit", "inscrit", "actif", "termine", "suspendu", "alumni", "rejete"].map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Date de début (optionnel)</span>
+                <input type="date" value={editForm.formationStartDate} onChange={(e) => setEditForm({ ...editForm, formationStartDate: e.target.value })} className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm outline-none focus:border-[var(--color-fc-primary)]" />
+              </label>
+            </div>
+            <p className="mt-4 text-[11px] leading-5 text-[var(--color-fc-gray-mid)]">
+              La filière est modifiable en cas d&apos;erreur à l&apos;inscription. Les montants et échéanciers existants ne sont pas recalculés automatiquement.
+            </p>
+
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button onClick={() => setEditingStudent(null)} className="rounded-xl border border-[var(--color-fc-gray-light)] px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)]">Annuler</button>
+              <button onClick={() => void handleSaveStudent()} disabled={editBusy} className="rounded-xl bg-[var(--color-fc-deep)] px-5 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)] disabled:opacity-60">
+                {editBusy ? "Enregistrement..." : "Enregistrer les modifications"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setDeleteTarget(null)}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-bold text-rose-700">Supprimer définitivement ce profil ?</h3>
+            <p className="mt-1 text-xs leading-6 text-[var(--color-fc-gray-mid)]">
+              {deleteTarget.firstName} {deleteTarget.lastName} ({deleteTarget.studentNumber}). Cette action est irréversible : le profil, ses paiements, reçus, échéanciers et notifications seront supprimés.
+            </p>
+            <label className="mt-4 block">
+              <span className="mb-1.5 block text-xs font-bold text-[var(--color-fc-black)]">Tapez SUPPRIMER pour confirmer</span>
+              <input type="text" value={deleteConfirm} onChange={(e) => setDeleteConfirm(e.target.value)} placeholder="SUPPRIMER" className="w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold outline-none focus:border-rose-400" />
+            </label>
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button onClick={() => setDeleteTarget(null)} className="rounded-xl border border-[var(--color-fc-gray-light)] px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)]">Annuler</button>
+              <button onClick={() => void handleDeleteStudent()} disabled={deleteBusy} className="rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60">
+                {deleteBusy ? "Suppression..." : "Supprimer définitivement"}
               </button>
             </div>
           </div>

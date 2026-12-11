@@ -21,6 +21,7 @@ import {
     Users,
     Wind,
     Wrench,
+    ShieldCheck,
 } from "lucide-react";
 import { getFormations, getOpenPromotionsByFormation } from "@/lib/data-service";
 import { Reveal } from "@/components/Reveal";
@@ -133,6 +134,7 @@ export default async function HomePage() {
         { label: "Audiovisuel & Montage", short: "Audiovisuel", href: "/formation/photographie-cadrage-et-montage-video", icon: Camera },
         { label: "Outils d'IA", short: "Outils IA", href: "/formation/maitrise-outils-intelligence-artificielle", icon: Bot },
         { label: "Maintenance & Réseau", short: "Réseau", href: "/formation/maintenance-informatique-et-reseau", icon: Wrench },
+        { label: "Cybersécurité", short: "Cybersécurité", href: "/formation/cybersecurite", icon: ShieldCheck },
         { label: "Copywriting", short: "Copy", href: "/formation/copywriting", icon: Pen },
         { label: "E-commerce", short: "E-com", href: "/formation/e-commerce", icon: Briefcase },
         { label: "Webmaster", short: "CMS", href: "/formation/webmaster", icon: Layers },

@@ -8,7 +8,7 @@ export const BOURSE_POUR_ELLES_LABEL = "Bourse Pour Elles";
 export const BOURSE_POUR_ELLES_ELIGIBLE = [
   { slug: "developpement-web-fullstack", label: "Développement Web" },
   { slug: "photographie-cadrage-et-montage-video", label: "Audiovisuel" },
-  { slug: "maintenance-informatique-et-reseau", label: "Cybersécurité / Réseau informatique" },
+  { slug: "cybersecurite", label: "Cybersécurité" },
 ] as const;
 
 export function isBoursePourEllesEligible(slug: string | null | undefined): boolean {

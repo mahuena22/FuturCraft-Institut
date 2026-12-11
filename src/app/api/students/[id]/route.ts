@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { students, paymentSchedules, payments, receipts, notifications, paymentRequests } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { requireAuth, getAdminName } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 
 export async function GET(
   req: NextRequest,
@@ -98,6 +99,15 @@ export async function PATCH(
       .where(eq(students.id, Number(id)))
       .returning();
 
+    void logAudit({
+      actor: getAdminName(),
+      action: "update_student_profile",
+      targetType: "student",
+      targetId: Number(id),
+      details: JSON.stringify(patch),
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+    });
+
     return NextResponse.json({ success: true, student: updated });
   } catch (error) {
     console.error("PATCH /api/students/[id] error:", error);
@@ -122,6 +132,15 @@ export async function DELETE(
     await db.delete(payments).where(eq(payments.studentId, studentId));
     await db.delete(paymentSchedules).where(eq(paymentSchedules.studentId, studentId));
     await db.delete(students).where(eq(students.id, studentId));
+
+    void logAudit({
+      actor: getAdminName(),
+      action: "delete_student",
+      targetType: "student",
+      targetId: studentId,
+      details: `Profil ${studentId} supprimé définitivement`,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+    });
 
     return NextResponse.json({ success: true, message: "Profil étudiant supprimé" });
   } catch (error) {

@@ -73,7 +73,8 @@ test("Bourse Pour Elles: already paid amounts reduce the remaining balance", () 
 test("Bourse Pour Elles is restricted to 3 formations", () => {
   assert.equal(isBoursePourEllesEligible("developpement-web-fullstack"), true);
   assert.equal(isBoursePourEllesEligible("photographie-cadrage-et-montage-video"), true);
-  assert.equal(isBoursePourEllesEligible("maintenance-informatique-et-reseau"), true);
+  assert.equal(isBoursePourEllesEligible("cybersecurite"), true);
+  assert.equal(isBoursePourEllesEligible("maintenance-informatique-et-reseau"), false);
   assert.equal(isBoursePourEllesEligible("developpement-intelligence-artificielle"), false);
   assert.equal(isBoursePourEllesEligible("marketing-digital"), false);
   assert.equal(isBoursePourEllesEligible(null), false);
