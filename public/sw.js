@@ -1,4 +1,4 @@
-const CACHE_NAME = 'futurcraft-v3';
+const CACHE_NAME = 'futurcraft-v4';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/images/Logo-crop.png',
@@ -47,7 +47,14 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => caches.match(event.request))
+        .catch(async () => {
+          const cached = await caches.match(event.request);
+          if (cached) return cached;
+          return new Response(
+            '<!doctype html><html lang="fr"><meta charset="utf-8"><title>Connexion indisponible</title><body style="font-family:sans-serif;padding:2rem;max-width:40rem;margin:auto"><h1>Connexion indisponible</h1><p>Le site est momentanément inaccessible. Vérifiez votre connexion puis réessayez.</p><a href="/">Recharger la page</a></body></html>',
+            { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+          );
+        })
     );
     return;
   }
@@ -61,7 +68,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return networkResponse;
-      }).catch(() => cachedResponse);
+      }).catch(() => cachedResponse || Response.error());
       return cachedResponse || fetchPromise;
     })
   );

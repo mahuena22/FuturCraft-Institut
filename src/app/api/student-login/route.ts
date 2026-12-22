@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { findStudentByCredentials } from "@/lib/data-service";
-import { createStudentSession } from "@/lib/student-auth";
 import {
   recordAttempt,
   resetAttempts,
@@ -45,6 +43,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const [{ findStudentByCredentials }, { createStudentSession }] = await Promise.all([
+      import("@/lib/data-service"),
+      import("@/lib/student-auth"),
+    ]);
     const student = await findStudentByCredentials(studentNumber, phone);
     if (!student) {
       await recordAttempt(matriculeKey);
@@ -82,8 +84,15 @@ export async function POST(req: NextRequest) {
     await resetAttempts(matriculeKey);
     await createStudentSession(student.id);
     return NextResponse.json({ success: true, studentId: student.id, name: student.firstName });
-  } catch (error) {
+  } catch (error: any) {
     console.error("POST /api/student-login error:", error);
+    const message = error instanceof Error ? error.message : "";
+    if (/DATABASE_URL|SESSION_SECRET|missing|required/i.test(message)) {
+      return NextResponse.json(
+        { error: "Configuration serveur incomplète : variables d'environnement manquantes sur ce déploiement." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 }
