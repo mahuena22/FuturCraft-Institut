@@ -44,6 +44,7 @@ import {
 } from "@/lib/scholarship-math";
 
 import { ReminderMonitor } from "./ReminderMonitor";
+import { ProjectEditorModal, type ProjectEditorItem } from "./admin/ProjectEditorModal";
 
 interface AdminStats {
   totalStudents: number;
@@ -69,6 +70,8 @@ interface StudentItem {
   paidAmount: number;
   remainingAmount: number;
   formationId: number;
+  avatarUrl?: string | null;
+  cvUrl?: string | null;
   profileVisible: boolean;
   validatedAt: Date | null;
 }
@@ -155,6 +158,7 @@ interface StudentProjectItem {
   tagline: string;
   description: string;
   coverImage: string;
+  galleryImages?: string | null;
   formationTitle: string;
   technologies: string;
   teamMembers: string;
@@ -182,6 +186,8 @@ interface AdmissionItem {
   previousYear: string | null;
   previousStudentNumber: string | null;
   formationStartDate: string | null;
+  avatarUrl?: string | null;
+  cvUrl?: string | null;
   createdAt: string;
 }
 
@@ -333,6 +339,7 @@ export function AdminPortal({
     formationStartDate: string;
   }>({ firstName: "", lastName: "", email: "", phone: "", city: "", formationId: 0, status: "actif", formationStartDate: "" });
   const [editBusy, setEditBusy] = useState(false);
+  const [editUploadBusy, setEditUploadBusy] = useState(false);
 
   // Delete student
   const [deleteTarget, setDeleteTarget] = useState<AdmissionItem | null>(null);
@@ -495,6 +502,38 @@ export function AdminPortal({
     }
   };
 
+  const handleAdminStudentFileUpload = async (kind: "avatar" | "cv", file: File) => {
+    if (!editingStudent) return;
+    setEditUploadBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("kind", kind);
+      fd.append("file", file);
+      const up = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const upData = await up.json().catch(() => ({}));
+      if (!up.ok || !upData.url) throw new Error(upData.error || "Échec de l'envoi du fichier");
+
+      const res = await fetch(`/api/students/${editingStudent.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(kind === "avatar" ? { avatarUrl: upData.url } : { cvUrl: upData.url }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Échec de l'enregistrement du fichier");
+      window.alert(kind === "avatar" ? "Photo de l'étudiant mise à jour." : "CV de l'étudiant mis à jour.");
+      await reloadData();
+      const refreshed = (await fetch("/api/students").then((r) => r.json()).catch(() => null)) as any[] | null;
+      const updated = Array.isArray(refreshed)
+        ? refreshed.find((s) => s.id === editingStudent.id)
+        : null;
+      if (updated) setEditingStudent({ ...editingStudent, avatarUrl: updated.avatarUrl, cvUrl: updated.cvUrl });
+    } catch (e: any) {
+      window.alert(e?.message || "Erreur lors du téléversement");
+    } finally {
+      setEditUploadBusy(false);
+    }
+  };
+
   const handleDeleteStudent = async () => {
     if (!deleteTarget) return;
     if (deleteConfirm.trim().toUpperCase() !== "SUPPRIMER") {
@@ -579,18 +618,8 @@ export function AdminPortal({
     category: "",
     publishedAt: "",
   });
-  const [projectModalOpen, setProjectModalOpen] = useState(false);
-  const [projectForm, setProjectForm] = useState({
-    studentId: "",
-    title: "",
-    tagline: "",
-    description: "",
-    coverImage: "",
-    technologies: "",
-    projectUrl: "",
-    githubUrl: "",
-  });
-  const [isSavingProject, setIsSavingProject] = useState(false);
+  const [projectEditorOpen, setProjectEditorOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<ProjectEditorItem | null>(null);
   const validatedStudents = students.filter(
     (student) =>
       student.profileVisible &&
@@ -797,35 +826,15 @@ export function AdminPortal({
     }
   };
 
-  const handleSaveProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSavingProject(true);
-    try {
-      const res = await fetch("/api/admin/projects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(projectForm),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Erreur lors de l’enregistrement du projet");
-      setProjects((current) => [data.project, ...current]);
-      setProjectModalOpen(false);
-      setProjectForm({
-        studentId: "",
-        title: "",
-        tagline: "",
-        description: "",
-        coverImage: "",
-        technologies: "",
-        projectUrl: "",
-        githubUrl: "",
-      });
-      alert("Projet ajouté. Il est visible sur le site car l’étudiant est validé.");
-    } catch (error) {
-      alert(error instanceof Error ? error.message : "Erreur lors de l’enregistrement");
-    } finally {
-      setIsSavingProject(false);
+  const handleProjectSaved = (saved: any, isEdit: boolean) => {
+    if (isEdit) {
+      setProjects((current) => current.map((p) => (p.id === saved?.id ? { ...p, ...saved } : p)));
+    } else {
+      setProjects((current) => [saved, ...current]);
     }
+    setProjectEditorOpen(false);
+    setEditingProject(null);
+    alert(isEdit ? "Projet mis à jour." : "Projet publié. Il est visible sur le site car l'étudiant est validé.");
   };
 
   const handleDeleteProject = async (project: StudentProjectItem) => {
@@ -2281,11 +2290,8 @@ export function AdminPortal({
               <button
                 type="button"
                 onClick={() => {
-                  setProjectForm((current) => ({
-                    ...current,
-                    studentId: String(validatedStudents[0]?.id || ""),
-                  }));
-                  setProjectModalOpen(true);
+                  setEditingProject(null);
+                  setProjectEditorOpen(true);
                 }}
                 disabled={validatedStudents.length === 0}
                 className="flex items-center gap-2 self-start rounded-xl bg-[var(--color-fc-deep)] px-5 py-2.5 text-xs font-bold text-white  hover:bg-[var(--color-fc-primary)] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
@@ -2336,14 +2342,27 @@ export function AdminPortal({
                         </td>
                         <td className="px-4 py-3 text-[var(--color-fc-gray-mid)]">{project.formationTitle}</td>
                         <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteProject(project)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-100"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            Supprimer
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingProject(project);
+                                setProjectEditorOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-fc-gray-light)] bg-white px-2 py-1 text-xs font-bold text-[var(--color-fc-black)] hover:border-[var(--color-fc-primary)]/40"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Modifier
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProject(project)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Supprimer
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -2938,135 +2957,20 @@ export function AdminPortal({
         </div>
       )}
 
-      {/* MODAL: NOUVEAU PROJET ÉTUDIANT */}
-      {projectModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-fc-deep)]/60 p-4 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-3xl border border-[var(--color-fc-gray-light)] bg-white p-6  sm:p-8">
-            <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-base font-bold text-[var(--color-fc-black)]">
-                <FolderGit2 className="h-4 w-4 text-[var(--color-fc-primary)]" />
-                Nouveau projet étudiant
-              </h3>
-              <button
-                type="button"
-                onClick={() => setProjectModalOpen(false)}
-                className="font-bold text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-gray-mid)]"
-                aria-label="Fermer"
-              >
-                âœ•
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveProject} className="space-y-3 text-xs">
-              <label className="block font-bold text-[var(--color-fc-black)]">
-                Étudiant confirmé *
-                <select
-                  required
-                  value={projectForm.studentId}
-                  onChange={(e) => setProjectForm((current) => ({ ...current, studentId: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-[var(--color-fc-gray-light)] p-2"
-                >
-                  {validatedStudents.map((student) => (
-                    <option key={student.id} value={student.id}>
-                      {student.firstName} {student.lastName} — {student.studentNumber}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block font-bold text-[var(--color-fc-black)]">
-                Titre du projet *
-                <input
-                  required
-                  value={projectForm.title}
-                  onChange={(e) => setProjectForm((current) => ({ ...current, title: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-[var(--color-fc-gray-light)] p-2"
-                />
-              </label>
-
-              <label className="block font-bold text-[var(--color-fc-black)]">
-                Résumé *
-                <input
-                  required
-                  value={projectForm.tagline}
-                  onChange={(e) => setProjectForm((current) => ({ ...current, tagline: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-[var(--color-fc-gray-light)] p-2"
-                />
-              </label>
-
-              <label className="block font-bold text-[var(--color-fc-black)]">
-                Description *
-                <textarea
-                  required
-                  rows={4}
-                  value={projectForm.description}
-                  onChange={(e) => setProjectForm((current) => ({ ...current, description: e.target.value }))}
-                  className="mt-1 w-full resize-y rounded-xl border border-[var(--color-fc-gray-light)] p-2"
-                />
-              </label>
-
-              <label className="block font-bold text-[var(--color-fc-black)]">
-                Image (URL HTTPS ou chemin /images/) *
-                <input
-                  required
-                  value={projectForm.coverImage}
-                  onChange={(e) => setProjectForm((current) => ({ ...current, coverImage: e.target.value }))}
-                  placeholder="https://… ou /images/…"
-                  className="mt-1 w-full rounded-xl border border-[var(--color-fc-gray-light)] p-2 font-mono"
-                />
-              </label>
-
-              <label className="block font-bold text-[var(--color-fc-black)]">
-                Technologies (séparées par des virgules) *
-                <input
-                  required
-                  value={projectForm.technologies}
-                  onChange={(e) => setProjectForm((current) => ({ ...current, technologies: e.target.value }))}
-                  placeholder="React, TypeScript, PostgreSQL"
-                  className="mt-1 w-full rounded-xl border border-[var(--color-fc-gray-light)] p-2"
-                />
-              </label>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block font-bold text-[var(--color-fc-black)]">
-                  Lien du projet
-                  <input
-                    type="url"
-                    value={projectForm.projectUrl}
-                    onChange={(e) => setProjectForm((current) => ({ ...current, projectUrl: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[var(--color-fc-gray-light)] p-2"
-                  />
-                </label>
-                <label className="block font-bold text-[var(--color-fc-black)]">
-                  Lien GitHub
-                  <input
-                    type="url"
-                    value={projectForm.githubUrl}
-                    onChange={(e) => setProjectForm((current) => ({ ...current, githubUrl: e.target.value }))}
-                    className="mt-1 w-full rounded-xl border border-[var(--color-fc-gray-light)] p-2"
-                  />
-                </label>
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="submit"
-                  disabled={isSavingProject || validatedStudents.length === 0}
-                  className="flex-1 rounded-xl bg-[var(--color-fc-deep)] py-2.5 text-xs font-bold text-white transition-all hover:bg-[var(--color-fc-primary)] disabled:opacity-50"
-                >
-                  {isSavingProject ? "Enregistrement…" : "Publier le projet"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProjectModalOpen(false)}
-                  className="rounded-xl bg-[var(--color-fc-bg)] px-4 py-2.5 text-xs font-semibold text-[var(--color-fc-gray-mid)] hover:bg-[var(--color-fc-gray-light)]"
-                >
-                  Annuler
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {/* MODAL: ÉDITEUR DE PROJET ÉTUDIANT (style portfolio Upwork) */}
+      {projectEditorOpen && (
+        <ProjectEditorModal
+          students={validatedStudents.map((s) => ({
+            id: s.id,
+            firstName: s.firstName,
+            lastName: s.lastName,
+            studentNumber: s.studentNumber,
+            formationTitle: formationsList.find((f) => f.id === s.formationId)?.title,
+          }))}
+          project={editingProject}
+          onClose={() => { setProjectEditorOpen(false); setEditingProject(null); }}
+          onSaved={handleProjectSaved}
+        />
       )}
 
       {/* MODAL: CRÉER / MODIFIER UN ARTICLE */}
@@ -3305,8 +3209,52 @@ export function AdminPortal({
               Modifier le profil — {editingStudent.firstName} {editingStudent.lastName}
             </h3>
             <p className="mt-1 text-xs text-[var(--color-fc-gray-mid)]">
-              Matricule {editingStudent.studentNumber}. Vous pouvez corriger la filière d&apos;inscription en cas d&apos;erreur.
+              Matricule {editingStudent.studentNumber}. Vous pouvez corriger la filière d&apos;inscription, la photo ou le CV en cas d&apos;erreur.
             </p>
+
+            {/* Photo & CV de l'étudiant */}
+            <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] p-3">
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-[var(--color-fc-primary)]/30 bg-white">
+                {editingStudent.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={editingStudent.avatarUrl} alt="Photo étudiant" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[10px] font-bold text-[var(--color-fc-gray-mid)]">
+                    {editingStudent.firstName.slice(0, 1)}{editingStudent.lastName.slice(0, 1)}
+                  </div>
+                )}
+              </div>
+              <div className="flex-1 space-y-1.5 text-xs">
+                <span className="block font-bold text-[var(--color-fc-black)]">Photo & CV de l&apos;étudiant</span>
+                <div className="flex flex-wrap gap-2">
+                  <label className="cursor-pointer rounded-lg bg-[var(--color-fc-surface)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--color-fc-primary)] hover:bg-blue-100">
+                    {editUploadBusy ? "Envoi..." : editingStudent.avatarUrl ? "Remplacer la photo" : "Importer une photo"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif"
+                      className="hidden"
+                      disabled={editUploadBusy}
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleAdminStudentFileUpload("avatar", f); e.target.value = ""; }}
+                    />
+                  </label>
+                  <label className="cursor-pointer rounded-lg bg-[var(--color-fc-surface)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--color-fc-primary)] hover:bg-blue-100">
+                    {editUploadBusy ? "Envoi..." : editingStudent.cvUrl ? "Remplacer le CV" : "Importer un CV (PDF)"}
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      className="hidden"
+                      disabled={editUploadBusy}
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleAdminStudentFileUpload("cv", f); e.target.value = ""; }}
+                    />
+                  </label>
+                  {editingStudent.cvUrl && (
+                    <a href={editingStudent.cvUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-[var(--color-fc-gray-light)] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[var(--color-fc-black)] hover:border-[var(--color-fc-primary)]/40">
+                      Voir le CV
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="block">

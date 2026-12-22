@@ -163,6 +163,7 @@ export const studentProjects = pgTable("student_projects", {
   tagline: text("tagline").notNull(),
   description: text("description").notNull(),
   coverImage: text("cover_image").notNull(),
+  galleryImages: text("gallery_images").notNull().default("[]"), // JSON string array of additional media URLs
   formationTitle: text("formation_title").notNull(),
   technologies: text("technologies").notNull(), // JSON string array
   teamMembers: text("team_members").notNull(), // JSON string array of { name, role, avatar }

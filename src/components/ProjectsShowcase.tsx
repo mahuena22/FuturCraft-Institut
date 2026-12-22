@@ -17,6 +17,7 @@ interface ProjectItem {
   tagline: string;
   description: string;
   coverImage: string;
+  galleryImages?: string | null;
   formationTitle: string;
   technologies: string;
   teamMembers: string;
@@ -93,6 +94,7 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
                   src={proj.coverImage}
                   alt={proj.title}
                   fill
+                  unoptimized
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
                 />
@@ -192,10 +194,34 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
                 src={activeModalProject.coverImage}
                 alt={activeModalProject.title}
                 fill
+                unoptimized
                 sizes="(max-width: 768px) 100vw, 50vw"
                 className="object-cover"
               />
             </div>
+
+            {(() => {
+              let gallery: string[] = [];
+              try {
+                const parsed = typeof activeModalProject.galleryImages === "string"
+                  ? JSON.parse(activeModalProject.galleryImages)
+                  : activeModalProject.galleryImages;
+                if (Array.isArray(parsed)) gallery = parsed.map(String).filter(Boolean);
+              } catch { gallery = []; }
+              if (gallery.length === 0) return null;
+              return (
+                <div className="space-y-2">
+                  <span className="text-xs font-bold text-[var(--color-fc-black)] block">Galerie du projet</span>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {gallery.map((url, i) => (
+                      <div key={`${url}-${i}`} className="aspect-[16/10] overflow-hidden rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] relative">
+                        <Image src={url} alt={`${activeModalProject.title} — média ${i + 1}`} fill unoptimized sizes="(max-width: 640px) 50vw, 33vw" className="object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="space-y-2 text-xs">
               <span className="font-bold text-[var(--color-fc-black)] block">Description du projet :</span>

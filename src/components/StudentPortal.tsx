@@ -1428,7 +1428,7 @@ setProfileSaveSuccess(true);
                         </span>
                         <input
                           type="file"
-                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif"
                           className="hidden"
                           disabled={isUploadingAvatar}
                           onChange={(e) => {

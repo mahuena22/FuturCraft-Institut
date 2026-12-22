@@ -50,11 +50,13 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
     studentId: number;
     email: string;
     pendingValidation: boolean;
+    uploadWarning?: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [cvFile, setCvFile] = useState<File | null>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -187,6 +189,7 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
         fd.append(k, String(v ?? ""));
       });
       if (avatarFile) fd.append("avatar", avatarFile);
+      if (cvFile) fd.append("cv", cvFile);
 
       const res = await fetch("/api/inscriptions", {
         method: "POST",
@@ -204,6 +207,7 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
         studentId: data.student.id,
         email: data.student.email,
         pendingValidation: Boolean(data.pendingValidation),
+        uploadWarning: data.uploadWarning,
       });
     } catch (err: any) {
       setErrorMsg(err.message || "Une erreur est survenue");
@@ -248,6 +252,11 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
           <p className="mt-2 text-sm leading-7 text-[var(--color-fc-gray-mid)]">
             Un administrateur validera votre dossier. Vous serez notifié dès l&apos;activation de votre compte.
           </p>
+          {successData.uploadWarning && (
+            <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold leading-5 text-amber-800">
+              {successData.uploadWarning}
+            </p>
+          )}
         </div>
 
         <div className="mt-5 rounded-2xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] p-5 text-left">
@@ -524,14 +533,14 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
                 <div className="space-y-1.5 flex-1">
                   <p className="text-xs font-bold text-[var(--color-fc-black)]">Photo de profil (optionnel)</p>
                   <p className="text-[11px] leading-5 text-[var(--color-fc-gray-mid)]">
-                    JPG, PNG ou WebP — max 6 Mo. Vous pourrez aussi l&apos;ajouter plus tard depuis votre espace étudiant.
+                    JPG, PNG, WebP ou HEIC — max 10 Mo. Vous pourrez aussi l&apos;ajouter plus tard depuis votre espace étudiant.
                   </p>
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-[var(--color-fc-primary)] bg-[var(--color-fc-surface)] hover:bg-blue-100 cursor-pointer transition-colors">
                     <Upload className="w-3.5 h-3.5" />
                     {avatarFile ? "Changer la photo" : "Choisir une photo"}
                     <input
                       type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif"
                       className="hidden"
                       onChange={(e) => {
                         const f = e.target.files?.[0];
@@ -554,6 +563,56 @@ export function InscriptionWizard({ formations }: { formations: FormationOption[
                       Supprimer
                     </button>
                   )}
+                </div>
+              </div>
+            </div>
+
+            {/* CV */}
+            <div className="rounded-2xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white border border-[var(--color-fc-gray-light)]">
+                  <FileText className="h-5 w-5 text-[var(--color-fc-primary)]" />
+                </div>
+                <div className="flex-1 space-y-1">
+                  <p className="text-xs font-bold text-[var(--color-fc-black)]">Curriculum Vitae (optionnel)</p>
+                  <p className="text-[11px] leading-5 text-[var(--color-fc-gray-mid)]">
+                    PDF uniquement — max 15 Mo. Vous pourrez aussi le déposer depuis votre espace étudiant.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-[var(--color-fc-primary)] bg-[var(--color-fc-surface)] hover:bg-blue-100 cursor-pointer transition-colors">
+                      <Upload className="w-3.5 h-3.5" />
+                      {cvFile ? "Changer le CV" : "Choisir un CV (PDF)"}
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0] || null;
+                          if (f && f.size > 15 * 1024 * 1024) {
+                            setErrorMsg("Le CV ne doit pas dépasser 15 Mo.");
+                            e.target.value = "";
+                            return;
+                          }
+                          setCvFile(f);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {cvFile && (
+                      <>
+                        <span className="max-w-[200px] truncate text-[11px] font-semibold text-[var(--color-fc-black)]">
+                          {cvFile.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCvFile(null)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors"
+                        >
+                          Supprimer
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

@@ -791,6 +791,7 @@ export async function getAdminStudentProjects() {
       tagline: studentProjects.tagline,
       description: studentProjects.description,
       coverImage: studentProjects.coverImage,
+      galleryImages: studentProjects.galleryImages,
       formationTitle: studentProjects.formationTitle,
       technologies: studentProjects.technologies,
       teamMembers: studentProjects.teamMembers,
@@ -809,6 +810,7 @@ export async function createStudentProject(data: {
   tagline: string;
   description: string;
   coverImage: string;
+  galleryImages?: string[];
   technologies: string[];
   projectUrl?: string;
   githubUrl?: string;
@@ -847,6 +849,7 @@ export async function createStudentProject(data: {
       tagline: data.tagline,
       description: data.description,
       coverImage: data.coverImage,
+      galleryImages: JSON.stringify((data.galleryImages || []).slice(0, 6)),
       formationTitle: student.formationTitle,
       technologies: JSON.stringify(data.technologies),
       teamMembers: JSON.stringify([
@@ -863,6 +866,64 @@ export async function createStudentProject(data: {
     studentNumber: student.studentNumber,
     studentName: `${student.firstName} ${student.lastName}`,
   };
+}
+
+export async function updateStudentProject(
+  id: number,
+  data: {
+    studentId?: number;
+    title?: string;
+    tagline?: string;
+    description?: string;
+    coverImage?: string;
+    galleryImages?: string[];
+    technologies?: string[];
+    projectUrl?: string | null;
+    githubUrl?: string | null;
+    isFeatured?: boolean;
+  }
+) {
+  await ensureDatabaseSeeded();
+  const patch: Record<string, unknown> = {};
+  if (data.studentId !== undefined) {
+    const [student] = await db
+      .select({
+        id: students.id,
+        status: students.status,
+        profileVisible: students.profileVisible,
+        validatedAt: students.validatedAt,
+        formationTitle: formations.title,
+      })
+      .from(students)
+      .innerJoin(formations, eq(students.formationId, formations.id))
+      .where(eq(students.id, data.studentId));
+    if (
+      !student ||
+      !student.profileVisible ||
+      !student.validatedAt ||
+      !["inscrit", "actif", "termine", "alumni"].includes(student.status)
+    ) {
+      throw new Error("Seuls les étudiants validés peuvent avoir un projet publié");
+    }
+    patch.studentId = student.id;
+    patch.formationTitle = student.formationTitle;
+  }
+  if (data.title !== undefined) patch.title = data.title;
+  if (data.tagline !== undefined) patch.tagline = data.tagline;
+  if (data.description !== undefined) patch.description = data.description;
+  if (data.coverImage !== undefined) patch.coverImage = data.coverImage;
+  if (data.galleryImages !== undefined) patch.galleryImages = JSON.stringify(data.galleryImages.slice(0, 6));
+  if (data.technologies !== undefined) patch.technologies = JSON.stringify(data.technologies);
+  if (data.projectUrl !== undefined) patch.projectUrl = data.projectUrl || null;
+  if (data.githubUrl !== undefined) patch.githubUrl = data.githubUrl || null;
+  if (data.isFeatured !== undefined) patch.isFeatured = data.isFeatured;
+
+  const [updated] = await db
+    .update(studentProjects)
+    .set(patch)
+    .where(eq(studentProjects.id, id))
+    .returning();
+  return updated || null;
 }
 
 export async function deleteStudentProject(id: number) {
