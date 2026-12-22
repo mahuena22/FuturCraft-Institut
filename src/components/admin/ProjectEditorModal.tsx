@@ -68,12 +68,21 @@ export function ProjectEditorModal({
   project,
   onClose,
   onSaved,
+  mode = "admin",
+  uploadEndpoint = "/api/admin/upload",
+  saveEndpoint,
+  successMessage,
 }: {
   students: ProjectEditorStudent[];
   project?: ProjectEditorItem | null;
   onClose: () => void;
   onSaved: (saved: any, isEdit: boolean) => void;
+  mode?: "admin" | "student";
+  uploadEndpoint?: string;
+  saveEndpoint?: string;
+  successMessage?: string;
 }) {
+  const isStudent = mode === "student";
   const isEdit = Boolean(project?.id);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -113,7 +122,7 @@ export function ProjectEditorModal({
     const fd = new FormData();
     fd.append("kind", "project");
     fd.append("file", file);
-    const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+    const res = await fetch(uploadEndpoint, { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.url) {
       throw new Error(data.error || `Échec de l'envoi de ${file.name}`);
@@ -178,17 +187,24 @@ export function ProjectEditorModal({
 
     setSaving(true);
     try {
-      const res = await fetch(
-        isEdit ? `/api/admin/projects/${project?.id}` : "/api/admin/projects",
-        {
-          method: isEdit ? "PUT" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        }
-      );
+      const endpoint =
+        saveEndpoint ||
+        (isStudent
+          ? isEdit
+            ? `/api/student-projects/${project?.id}`
+            : "/api/student-projects"
+          : isEdit
+          ? `/api/admin/projects/${project?.id}`
+          : "/api/admin/projects");
+      const res = await fetch(endpoint, {
+        method: isEdit ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Impossible d'enregistrer le projet.");
       onSaved(data.project || payload, isEdit);
+      if (successMessage) window.alert(successMessage);
     } catch (err: any) {
       setError(err?.message || "Erreur lors de l'enregistrement.");
     } finally {
@@ -208,13 +224,17 @@ export function ProjectEditorModal({
         <div className="flex items-start justify-between gap-4 border-b border-[var(--color-fc-gray-light)] pb-4">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--color-fc-primary)]">
-              Portfolio étudiant
+              {isStudent ? "Mon portfolio étudiant" : "Portfolio étudiant"}
             </span>
             <h3 className="mt-1 text-lg font-bold text-[var(--color-fc-black)]">
-              {isEdit ? "Modifier le projet" : "Ajouter un projet étudiant"}
+              {isStudent
+                ? isEdit ? "Modifier mon projet" : "Soumettre un nouveau projet"
+                : isEdit ? "Modifier le projet" : "Ajouter un projet étudiant"}
             </h3>
             <p className="mt-0.5 text-xs text-[var(--color-fc-gray-mid)]">
-              Même principe qu&apos;Upwork : titre, rôle, description, compétences, médias et liens, puis aperçu avant publication.
+              {isStudent
+                ? "Titre, rôle, description, compétences, images et liens. Votre projet sera examiné par l'administration avant d'apparaître sur la galerie publique."
+                : "Même principe qu'Upwork : titre, rôle, description, compétences, médias et liens, puis aperçu avant publication."}
             </p>
           </div>
           <button
@@ -235,30 +255,32 @@ export function ProjectEditorModal({
               </div>
             )}
 
-            {/* 1. Étudiant */}
-            <section className="space-y-2">
-              <h4 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--color-fc-gray-mid)]">
-                1 · Étudiant concerné *
-              </h4>
-              <select
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--color-fc-primary)]"
-              >
-                <option value="">— Choisir un étudiant validé —</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.firstName} {s.lastName} — {s.studentNumber}
-                    {s.formationTitle ? ` · ${s.formationTitle}` : ""}
-                  </option>
-                ))}
-              </select>
-              {students.length === 0 && (
-                <p className="text-[11px] text-rose-600">
-                  Aucun étudiant validé. Validez d&apos;abord un dossier dans l&apos;onglet « Validations ».
-                </p>
-              )}
-            </section>
+            {/* 1. Étudiant (admin uniquement) */}
+            {!isStudent && (
+              <section className="space-y-2">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--color-fc-gray-mid)]">
+                  1 · Étudiant concerné *
+                </h4>
+                <select
+                  value={studentId}
+                  onChange={(e) => setStudentId(e.target.value)}
+                  className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--color-fc-primary)]"
+                >
+                  <option value="">— Choisir un étudiant validé —</option>
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.firstName} {s.lastName} — {s.studentNumber}
+                      {s.formationTitle ? ` · ${s.formationTitle}` : ""}
+                    </option>
+                  ))}
+                </select>
+                {students.length === 0 && (
+                  <p className="text-[11px] text-rose-600">
+                    Aucun étudiant validé. Validez d&apos;abord un dossier dans l&apos;onglet « Validations ».
+                  </p>
+                )}
+              </section>
+            )}
 
             {/* 2. Détails */}
             <section className="space-y-3">
@@ -589,7 +611,13 @@ export function ProjectEditorModal({
                   disabled={saving || uploading || students.length === 0}
                   className="w-full rounded-xl bg-[var(--color-fc-deep)] py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)] disabled:opacity-50"
                 >
-                  {saving ? "Enregistrement…" : uploading ? "Import des médias…" : isEdit ? "Enregistrer les modifications" : "Publier le projet"}
+                  {saving
+                    ? "Enregistrement…"
+                    : uploading
+                    ? "Import des médias…"
+                    : isStudent
+                    ? isEdit ? "Soumettre à nouveau" : "Soumettre pour validation"
+                    : isEdit ? "Enregistrer les modifications" : "Publier le projet"}
                 </button>
                 <button
                   type="button"

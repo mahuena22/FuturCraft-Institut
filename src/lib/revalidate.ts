@@ -22,3 +22,14 @@ export function revalidateFormationPages(slug?: string) {
     }
   }
 }
+
+/** Revalidates public pages showing student projects and talents. */
+export function revalidateProjectPages() {
+  for (const p of ["/projets-etudiants", "/entreprises", "/"]) {
+    try {
+      revalidatePath(p);
+    } catch (e) {
+      console.error("[revalidate] error for", p, e);
+    }
+  }
+}

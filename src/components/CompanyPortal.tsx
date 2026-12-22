@@ -39,6 +39,7 @@ interface TalentItem {
   promotion?: string;
   photoUrl?: string;
   cvUrl?: string;
+  projects?: { id: number; title: string; tagline: string; coverImage: string }[];
 }
 
 export function CompanyPortal({
@@ -270,6 +271,27 @@ export function CompanyPortal({
                     ))}
                   </div>
                 </div>
+
+                {t.projects && t.projects.length > 0 && (
+                  <div className="rounded-xl bg-[var(--color-fc-bg)] border border-[var(--color-fc-gray-light)] p-3 space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-fc-gray-mid)] block">
+                      Projets publiés ({t.projects.length})
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {t.projects.map((p) => (
+                        <a
+                          key={p.id}
+                          href="/projets-etudiants"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[var(--color-fc-gray-light)] px-2 py-1 text-[11px] font-bold text-[var(--color-fc-black)] hover:border-[var(--color-fc-primary)]/40"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={p.coverImage} alt="" className="h-5 w-7 rounded object-cover" />
+                          {p.title}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <div className="pt-3 border-t border-[var(--color-fc-gray-light)] flex items-center justify-between text-xs">
                   <span className="text-[var(--color-fc-gray-mid)] flex items-center gap-1">

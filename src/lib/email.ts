@@ -155,6 +155,24 @@ export async function sendAdminDocumentUploadEmail(params: {
   }).catch((e) => console.error("[email] échec alerte document étudiant:", e));
 }
 
+export async function sendAdminProjectSubmittedEmail(params: {
+  firstName: string;
+  lastName: string;
+  studentNumber: string;
+  title: string;
+}) {
+  const html = layout(
+    "Nouveau projet étudiant à valider",
+    `<p>📁 <strong>${params.firstName} ${params.lastName}</strong> (matricule ${params.studentNumber}) a soumis le projet <strong>« ${params.title} »</strong> depuis son espace étudiant.</p>
+     <p>Connectez-vous à la console d'administration, onglet <strong>Projets étudiants</strong>, pour le valider et le publier sur la galerie publique.</p>`
+  );
+  void sendEmail({
+    to: INTERNAL_EMAIL,
+    subject: `[FuturCraft] Projet à valider — ${params.title}`,
+    html,
+  }).catch((e) => console.error("[email] échec alerte projet étudiant:", e));
+}
+
 export async function sendPartnershipEmail(params: {
   companyName: string;
   contactName: string;

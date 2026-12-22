@@ -663,6 +663,24 @@ export async function getValidatedStudentTalents() {
       )
     );
 
+  const publishedProjects = await db
+    .select({
+      studentId: studentProjects.studentId,
+      id: studentProjects.id,
+      title: studentProjects.title,
+      tagline: studentProjects.tagline,
+      coverImage: studentProjects.coverImage,
+    })
+    .from(studentProjects)
+    .where(eq(studentProjects.status, "publie"));
+  const projectsByStudent = new Map<number, typeof publishedProjects>();
+  for (const p of publishedProjects) {
+    if (!p.studentId) continue;
+    const list = projectsByStudent.get(p.studentId) || [];
+    list.push(p);
+    projectsByStudent.set(p.studentId, list);
+  }
+
   return rows.map((r) => {
     let tools: string[] = [];
     try {
@@ -671,6 +689,7 @@ export async function getValidatedStudentTalents() {
     } catch {
       tools = [];
     }
+    const studentProjectsList = projectsByStudent.get(r.id) || [];
     return {
       name: `${r.firstName} ${r.lastName}`,
       formation: r.formationTitle,
@@ -680,6 +699,7 @@ export async function getValidatedStudentTalents() {
       matricule: r.studentNumber,
       photoUrl: r.avatarUrl || undefined,
       cvUrl: r.cvUrl || undefined,
+      projects: studentProjectsList.map((p) => ({ id: p.id, title: p.title, tagline: p.tagline, coverImage: p.coverImage })),
     };
   });
 }
@@ -764,18 +784,34 @@ export async function getAdminStats() {
 export async function getProjects() {
   await ensureDatabaseSeeded();
   const rows = await db
-    .select({ project: studentProjects })
+    .select({
+      project: studentProjects,
+      studentNumber: students.studentNumber,
+      studentAvatarUrl: students.avatarUrl,
+      studentCvUrl: students.cvUrl,
+      studentName: sql<string>`concat(${students.firstName}, ' ', ${students.lastName})`,
+    })
     .from(studentProjects)
     .innerJoin(students, eq(studentProjects.studentId, students.id))
     .where(
       and(
+        eq(studentProjects.status, "publie"),
         eq(students.profileVisible, true),
         isNotNull(students.validatedAt),
         inArray(students.status, ["inscrit", "actif", "termine", "alumni"])
       )
     )
-    .orderBy(desc(studentProjects.isFeatured));
-  return rows.map(({ project }) => project);
+    .orderBy(desc(studentProjects.isFeatured), desc(studentProjects.createdAt));
+  return rows.map(({ project, ...student }) => ({ ...project, ...student }));
+}
+
+export async function getStudentProjects(studentId: number) {
+  await ensureDatabaseSeeded();
+  return await db
+    .select()
+    .from(studentProjects)
+    .where(eq(studentProjects.studentId, studentId))
+    .orderBy(desc(studentProjects.createdAt));
 }
 
 export async function getAdminStudentProjects() {
@@ -797,11 +833,48 @@ export async function getAdminStudentProjects() {
       teamMembers: studentProjects.teamMembers,
       projectUrl: studentProjects.projectUrl,
       githubUrl: studentProjects.githubUrl,
+      status: studentProjects.status,
+      adminNote: studentProjects.adminNote,
       isFeatured: studentProjects.isFeatured,
+      createdAt: studentProjects.createdAt,
     })
     .from(studentProjects)
     .leftJoin(students, eq(studentProjects.studentId, students.id))
     .orderBy(desc(studentProjects.createdAt));
+}
+
+export async function reviewStudentProject(
+  id: number,
+  action: "approve" | "reject",
+  note?: string
+) {
+  await ensureDatabaseSeeded();
+  const status = action === "approve" ? "publie" : "rejete";
+  const [updated] = await db
+    .update(studentProjects)
+    .set({ status, adminNote: note?.trim() || null })
+    .where(eq(studentProjects.id, id))
+    .returning();
+  if (!updated) return null;
+
+  if (updated.studentId) {
+    const [student] = await db
+      .select({ firstName: students.firstName, lastName: students.lastName })
+      .from(students)
+      .where(eq(students.id, updated.studentId));
+    const name = student ? `${student.firstName} ${student.lastName}` : "Étudiant";
+    await db.insert(notifications).values({
+      studentId: updated.studentId,
+      title: action === "approve" ? "Projet publié sur le site" : "Projet non retenu",
+      message:
+        action === "approve"
+          ? `Votre projet « ${updated.title} » a été validé par l'administration et est maintenant visible dans la galerie des projets étudiants.`
+          : `Votre projet « ${updated.title} » n'a pas été publié.${note?.trim() ? ` Note de l'administration : ${note.trim()}` : " Vous pouvez le modifier et le soumettre à nouveau."}`,
+      type: "admission",
+    });
+    void name;
+  }
+  return updated;
 }
 
 export async function createStudentProject(data: {
@@ -814,6 +887,7 @@ export async function createStudentProject(data: {
   technologies: string[];
   projectUrl?: string;
   githubUrl?: string;
+  status?: "en_attente" | "publie";
 }) {
   await ensureDatabaseSeeded();
   const [student] = await db
@@ -857,6 +931,7 @@ export async function createStudentProject(data: {
       ]),
       projectUrl: data.projectUrl || null,
       githubUrl: data.githubUrl || null,
+      status: data.status || "publie",
       isFeatured: true,
     })
     .returning();
@@ -880,6 +955,8 @@ export async function updateStudentProject(
     technologies?: string[];
     projectUrl?: string | null;
     githubUrl?: string | null;
+    status?: "en_attente" | "publie" | "rejete";
+    adminNote?: string | null;
     isFeatured?: boolean;
   }
 ) {
@@ -916,6 +993,8 @@ export async function updateStudentProject(
   if (data.technologies !== undefined) patch.technologies = JSON.stringify(data.technologies);
   if (data.projectUrl !== undefined) patch.projectUrl = data.projectUrl || null;
   if (data.githubUrl !== undefined) patch.githubUrl = data.githubUrl || null;
+  if (data.status !== undefined) patch.status = data.status;
+  if (data.adminNote !== undefined) patch.adminNote = data.adminNote;
   if (data.isFeatured !== undefined) patch.isFeatured = data.isFeatured;
 
   const [updated] = await db

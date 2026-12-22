@@ -8,6 +8,7 @@ import { deleteUpload, storeUpload, validateUploadFile } from "@/lib/uploads";
 
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 const MAX_CV_BYTES = 15 * 1024 * 1024;
+const MAX_PROJECT_IMAGE_BYTES = 12 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   const studentId = await getStudentSession();
@@ -22,11 +23,23 @@ export async function POST(req: NextRequest) {
     }
 
     const formData = await req.formData();
-    const kind = String(formData.get("kind") || "avatar"); // 'avatar' | 'cv'
-    if (kind !== "avatar" && kind !== "cv") {
+    const kind = String(formData.get("kind") || "avatar"); // 'avatar' | 'cv' | 'project'
+    if (!["avatar", "cv", "project"].includes(kind)) {
       return NextResponse.json({ error: "Type de fichier inconnu" }, { status: 400 });
     }
     const file = formData.get("file");
+
+    // Project media: upload to durable storage and return URL (no profile field update)
+    if (kind === "project") {
+      if (!(file instanceof File)) {
+        return NextResponse.json({ error: "Aucune image sélectionnée" }, { status: 400 });
+      }
+      const validationError = validateUploadFile(file, "project", MAX_PROJECT_IMAGE_BYTES);
+      if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
+      const safeKey = existing.studentNumber.replace(/[^a-zA-Z0-9-]/g, "").toLowerCase();
+      const publicUrl = await storeUpload(file, "projects", `${safeKey}-media`);
+      return NextResponse.json({ success: true, url: publicUrl });
+    }
 
     // Removal mode: no file, just clear the field and delete the stored file
     if (!(file instanceof File)) {
@@ -45,7 +58,7 @@ export async function POST(req: NextRequest) {
 
     const validationError = validateUploadFile(
       file,
-      kind,
+      kind as "avatar" | "cv",
       kind === "cv" ? MAX_CV_BYTES : MAX_AVATAR_BYTES
     );
     if (validationError) {
@@ -67,7 +80,7 @@ export async function POST(req: NextRequest) {
       firstName: existing.firstName,
       lastName: existing.lastName,
       studentNumber: existing.studentNumber,
-      kind,
+      kind: kind as "avatar" | "cv",
       url: publicUrl,
     });
 

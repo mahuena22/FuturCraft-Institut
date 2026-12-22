@@ -8,6 +8,7 @@ import {
   Users,
   Layers,
   CheckCircle2,
+  FileText,
 } from "lucide-react";
 
 interface ProjectItem {
@@ -24,6 +25,10 @@ interface ProjectItem {
   projectUrl: string | null;
   githubUrl: string | null;
   isFeatured: boolean | null;
+  studentName?: string;
+  studentNumber?: string;
+  studentAvatarUrl?: string | null;
+  studentCvUrl?: string | null;
 }
 
 export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
@@ -36,16 +41,11 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
 
   const memberAvatar = (name: string) => avatarByTeamMember[name] || null;
 
-  const categories = ["Tous", "Web & Cloud", "Intelligence Artificielle", "Drone & Vision", "Design & UX"];
+  const categories = ["Tous", ...Array.from(new Set(projects.map((p) => p.formationTitle).filter(Boolean)))];
 
-  const filtered = projects.filter((p) => {
-    if (selectedCategory === "Tous") return true;
-    if (selectedCategory === "Web & Cloud") return p.formationTitle.includes("Web");
-    if (selectedCategory === "Intelligence Artificielle") return p.formationTitle.includes("Intelligence");
-    if (selectedCategory === "Drone & Vision") return p.formationTitle.includes("Drone");
-    if (selectedCategory === "Design & UX") return p.formationTitle.includes("Design");
-    return true;
-  });
+  const filtered = projects.filter((p) =>
+    selectedCategory === "Tous" ? true : p.formationTitle === selectedCategory
+  );
 
   if (projects.length === 0) {
     return (
@@ -136,21 +136,26 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
                 <div className="pt-4 border-t border-[var(--color-fc-gray-light)] flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     {(() => {
-                      const lead = team[0]?.name;
-                      const avatar = lead ? memberAvatar(lead) : null;
+                      const authorName = proj.studentName || team[0]?.name || "Étudiant FuturCraft";
+                      const avatar = proj.studentAvatarUrl || (team[0]?.name ? memberAvatar(team[0].name) : null);
                       return avatar ? (
                         <div className="w-7 h-7 rounded-full overflow-hidden relative bg-[var(--color-fc-surface)]">
-                          <Image src={avatar} alt={lead || ""} fill sizes="28px" className="object-cover" />
+                          <Image src={avatar} alt={authorName} fill unoptimized sizes="28px" className="object-cover" />
                         </div>
                       ) : (
                         <div className="w-7 h-7 rounded-full bg-[var(--color-fc-surface)] text-[var(--color-fc-primary)] font-bold flex items-center justify-center text-[10px]">
-                          {team[0]?.name?.slice(0, 2) || "FC"}
+                          {authorName.slice(0, 2).toUpperCase()}
                         </div>
                       );
                     })()}
-                    <span className="font-semibold text-[var(--color-fc-black)] text-[11px]">
-                      {team[0]?.name || "Étudiant FuturCraft"}
-                    </span>
+                    <div>
+                      <span className="font-semibold text-[var(--color-fc-black)] text-[11px] block">
+                        {proj.studentName || team[0]?.name || "Étudiant FuturCraft"}
+                      </span>
+                      {proj.studentNumber && (
+                        <span className="block font-mono text-[9px] text-[var(--color-fc-gray-mid)]">{proj.studentNumber}</span>
+                      )}
+                    </div>
                   </div>
 
                   <button
@@ -257,6 +262,45 @@ export function ProjectsShowcase({ projects }: { projects: ProjectItem[] }) {
                 })}
               </div>
             </div>
+
+            {(activeModalProject.studentName || activeModalProject.studentCvUrl) && (
+              <div className="rounded-2xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] p-4 flex flex-wrap items-center gap-3">
+                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-white bg-[var(--color-fc-surface)] relative">
+                  {activeModalProject.studentAvatarUrl ? (
+                    <Image src={activeModalProject.studentAvatarUrl} alt={activeModalProject.studentName || "Étudiant"} fill unoptimized sizes="48px" className="object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-xs font-bold text-[var(--color-fc-primary)]">
+                      {(activeModalProject.studentName || "FC").slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 min-w-[140px]">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--color-fc-gray-mid)]">Auteur du projet</span>
+                  <strong className="block text-sm font-bold text-[var(--color-fc-black)]">{activeModalProject.studentName || "Étudiant FuturCraft"}</strong>
+                  {activeModalProject.studentNumber && (
+                    <span className="block font-mono text-[10px] text-[var(--color-fc-gray-mid)]">{activeModalProject.studentNumber}</span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeModalProject.studentCvUrl && (
+                    <a
+                      href={activeModalProject.studentCvUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-3 py-2 text-xs font-bold text-[var(--color-fc-black)] hover:border-[var(--color-fc-primary)]/40"
+                    >
+                      <FileText className="w-3.5 h-3.5" /> Voir le CV
+                    </a>
+                  )}
+                  <a
+                    href="/entreprises"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-fc-primary)] px-3 py-2 text-xs font-bold text-white hover:opacity-90"
+                  >
+                    Recruter / Contacter
+                  </a>
+                </div>
+              </div>
+            )}
 
             <div className="pt-4 border-t border-[var(--color-fc-gray-light)] flex items-center justify-between">
               <div className="flex items-center gap-3">

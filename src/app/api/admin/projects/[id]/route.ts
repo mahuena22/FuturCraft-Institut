@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { deleteStudentProject, updateStudentProject } from "@/lib/data-service";
 import { requireAuth } from "@/lib/auth";
 import { isManagedUploadUrl } from "@/lib/uploads";
+import { revalidateProjectPages } from "@/lib/revalidate";
 
 function isValidHttpUrl(value: string) {
   try {
@@ -95,6 +96,7 @@ export async function PUT(
 
     const project = await updateStudentProject(projectId, patch);
     if (!project) return NextResponse.json({ error: "Projet introuvable" }, { status: 404 });
+    revalidateProjectPages();
     return NextResponse.json({ success: true, project });
   } catch (error: any) {
     console.error("PUT /api/admin/projects/[id] error:", error);

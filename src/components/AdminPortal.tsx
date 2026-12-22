@@ -164,7 +164,10 @@ interface StudentProjectItem {
   teamMembers: string;
   projectUrl: string | null;
   githubUrl: string | null;
+  status?: string | null;
+  adminNote?: string | null;
   isFeatured: boolean | null;
+  createdAt?: Date | string;
 }
 
 interface AdmissionItem {
@@ -837,6 +840,48 @@ export function AdminPortal({
     alert(isEdit ? "Projet mis à jour." : "Projet publié. Il est visible sur le site car l'étudiant est validé.");
   };
 
+  const [reviewingProjectId, setReviewingProjectId] = useState<number | null>(null);
+
+  const handleReviewProject = async (project: StudentProjectItem, action: "approve" | "reject") => {
+    if (action === "reject") {
+      const note = window.prompt("Motif du refus (facultatif, visible par l'étudiant) :") || "";
+      setReviewingProjectId(project.id);
+      try {
+        const res = await fetch(`/api/admin/projects/${project.id}/review`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, note }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Erreur lors du refus");
+        setProjects((cur) => cur.map((p) => (p.id === project.id ? { ...p, status: "rejete", adminNote: note.trim() || null } : p)));
+        alert("Projet refusé ; l'étudiant a été notifié.");
+      } catch (e: any) {
+        alert(e?.message || "Erreur lors du refus");
+      } finally {
+        setReviewingProjectId(null);
+      }
+      return;
+    }
+
+    setReviewingProjectId(project.id);
+    try {
+      const res = await fetch(`/api/admin/projects/${project.id}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Erreur lors de la validation");
+      setProjects((cur) => cur.map((p) => (p.id === project.id ? { ...p, status: "publie", adminNote: null } : p)));
+      alert("Projet validé et publié sur la galerie publique.");
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors de la validation");
+    } finally {
+      setReviewingProjectId(null);
+    }
+  };
+
   const handleDeleteProject = async (project: StudentProjectItem) => {
     if (!window.confirm(`Supprimer le projet « ${project.title} » ?`)) return;
     try {
@@ -1136,6 +1181,11 @@ export function AdminPortal({
           >
             <FolderGit2 className="w-4 h-4" />
             <span>Projets étudiants ({projects.length})</span>
+            {projects.filter((p) => !p.status || p.status === "en_attente").length > 0 && (
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                {projects.filter((p) => !p.status || p.status === "en_attente").length} à valider
+              </span>
+            )}
           </button>
 
           <button
@@ -2282,9 +2332,9 @@ export function AdminPortal({
           <div className="space-y-6 animate-in fade-in duration-200">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-xl font-bold text-[var(--color-fc-black)]">Projets des étudiants validés</h2>
+                <h2 className="text-xl font-bold text-[var(--color-fc-black)]">Projets soumis par les étudiants</h2>
                 <p className="text-xs text-[var(--color-fc-gray-mid)]">
-                  Seuls les étudiants confirmés par l’administration peuvent être associés à un projet publié.
+                  Les étudiants déposent leurs projets et médias depuis leur espace. Validez-les pour les publier dans la galerie publique et sur la page Entreprises.
                 </p>
               </div>
               <button
@@ -2297,7 +2347,7 @@ export function AdminPortal({
                 className="flex items-center gap-2 self-start rounded-xl bg-[var(--color-fc-deep)] px-5 py-2.5 text-xs font-bold text-white  hover:bg-[var(--color-fc-primary)] disabled:cursor-not-allowed disabled:opacity-50 sm:self-auto"
               >
                 <Plus className="h-4 w-4" />
-                <span>Nouveau projet</span>
+                <span>Ajouter un projet</span>
               </button>
             </div>
 
@@ -2315,19 +2365,30 @@ export function AdminPortal({
                       <th className="px-4 py-3">Projet</th>
                       <th className="px-4 py-3">Étudiant</th>
                       <th className="px-4 py-3">Formation</th>
+                      <th className="px-4 py-3">Statut</th>
                       <th className="px-4 py-3 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--color-fc-gray-light)]">
                     {projects.length === 0 && (
                       <tr>
-                        <td colSpan={4} className="py-8 text-center text-[var(--color-fc-gray-mid)]">
-                          Aucun projet publié pour le moment.
+                        <td colSpan={5} className="py-8 text-center text-[var(--color-fc-gray-mid)]">
+                          Aucun projet soumis pour le moment.
                         </td>
                       </tr>
                     )}
-                    {projects.map((project) => (
-                      <tr key={project.id} className="align-top hover:bg-[var(--color-fc-bg)]/70">
+                    {projects.map((project) => {
+                      const status = project.status || "publie";
+                      const statusBadge =
+                        status === "publie"
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : status === "rejete"
+                          ? "bg-rose-50 text-rose-700 border-rose-200"
+                          : "bg-amber-50 text-amber-800 border-amber-200";
+                      const statusText =
+                        status === "publie" ? "Publié" : status === "rejete" ? "Refusé" : "À valider";
+                      return (
+                      <tr key={project.id} className={`align-top hover:bg-[var(--color-fc-bg)]/70 ${status === "en_attente" ? "bg-amber-50/40" : ""}`}>
                         <td className="max-w-[320px] px-4 py-3">
                           <strong className="block truncate text-[var(--color-fc-black)]">{project.title}</strong>
                           <span className="block truncate text-[10px] text-[var(--color-fc-gray-mid)]">{project.tagline}</span>
@@ -2341,8 +2402,38 @@ export function AdminPortal({
                           )}
                         </td>
                         <td className="px-4 py-3 text-[var(--color-fc-gray-mid)]">{project.formationTitle}</td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex rounded-lg border px-2 py-1 text-[10px] font-bold ${statusBadge}`}>
+                            {statusText}
+                          </span>
+                          {project.adminNote && (
+                            <span className="mt-1 block max-w-[180px] text-[10px] text-rose-600">{project.adminNote}</span>
+                          )}
+                        </td>
                         <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            {status !== "publie" && (
+                              <button
+                                type="button"
+                                disabled={reviewingProjectId === project.id}
+                                onClick={() => void handleReviewProject(project, "approve")}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Valider
+                              </button>
+                            )}
+                            {status !== "rejete" && (
+                              <button
+                                type="button"
+                                disabled={reviewingProjectId === project.id}
+                                onClick={() => void handleReviewProject(project, "reject")}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-100 disabled:opacity-50"
+                              >
+                                <AlertCircle className="h-3.5 w-3.5" />
+                                Refuser
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -2365,7 +2456,8 @@ export function AdminPortal({
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

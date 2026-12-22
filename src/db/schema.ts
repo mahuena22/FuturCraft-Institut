@@ -169,6 +169,8 @@ export const studentProjects = pgTable("student_projects", {
   teamMembers: text("team_members").notNull(), // JSON string array of { name, role, avatar }
   projectUrl: text("project_url"),
   githubUrl: text("github_url"),
+  status: text("status").notNull().default("publie"), // 'en_attente' | 'publie' | 'rejete'
+  adminNote: text("admin_note"),
   isFeatured: boolean("is_featured").default(true),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
