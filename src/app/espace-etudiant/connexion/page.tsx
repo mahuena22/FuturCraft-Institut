@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { GraduationCap, ArrowLeft, ArrowRight, Lock, Hash, Smartphone } from "lucide-react";
 
 export default function StudentLoginPage() {
-  const router = useRouter();
   const [studentNumber, setStudentNumber] = useState("");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,8 +30,9 @@ export default function StudentLoginPage() {
         return;
       }
 
-      router.push("/espace-etudiant");
-      router.refresh();
+      // Full navigation guarantees the freshly set session cookie is used,
+      // bypassing any stale client-side router cache on desktop browsers.
+      window.location.assign("/espace-etudiant");
     } catch {
       setError("Erreur réseau, veuillez réessayer");
       setLoading(false);

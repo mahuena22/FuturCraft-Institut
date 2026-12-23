@@ -39,10 +39,9 @@ export async function PATCH(req: NextRequest) {
       }
     };
     const patch: Record<string, unknown> = {};
-    if (body.phone !== undefined) patch.phone = String(body.phone || "").trim();
-    if (body.whatsapp !== undefined) patch.whatsapp = String(body.whatsapp || "").trim();
-    if (body.city !== undefined) patch.city = body.city ? String(body.city).trim() : null;
-    if (body.address !== undefined) patch.address = body.address ? String(body.address).trim() : null;
+    // Identity/contact changes (name, phone, email, city, address) are no longer
+    // applied directly: they must go through /api/student-change-requests and
+    // the administration's validation.
     if (body.avatarUrl !== undefined) {
       const v = body.avatarUrl ? String(body.avatarUrl) : "";
       if (v && !isSafeStudentFileUrl(v)) return NextResponse.json({ error: "avatarUrl invalide" }, { status: 400 });

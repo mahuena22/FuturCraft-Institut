@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Clock,
+  Edit3,
   Printer,
   Building,
   Briefcase,
@@ -222,7 +223,38 @@ export function AdminPortal({
   const [admissions, setAdmissions] = useState<AdmissionItem[]>([]);
 
   const [currentRole, setCurrentRole] = useState<"super_admin" | "agent" | "financier">("super_admin");
-  const [activeTab, setActiveTab] = useState<"dashboard" | "validations" | "etudiants" | "paiements" | "formations" | "articles" | "projects" | "roles" | "partenariats" | "rappels" | "bourses" | "audit">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "validations" | "etudiants" | "paiements" | "formations" | "articles" | "projects" | "changeRequests" | "roles" | "partenariats" | "rappels" | "bourses" | "audit">("dashboard");
+
+  // Student change requests (profile/payment changes needing validation)
+  interface ChangeRequestItem {
+    id: number;
+    studentId: number;
+    payload: string;
+    paymentNote: string | null;
+    status: string;
+    adminNote: string | null;
+    reviewedBy: string | null;
+    createdAt: string;
+    reviewedAt: string | null;
+    studentNumber: string;
+    studentName: string;
+    studentFirstName: string;
+    studentLastName: string;
+  }
+  const [changeRequests, setChangeRequests] = useState<ChangeRequestItem[]>([]);
+  const [reviewingChangeId, setReviewingChangeId] = useState<number | null>(null);
+
+  const loadChangeRequests = async () => {
+    try {
+      const res = await fetch("/api/admin/change-requests");
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) setChangeRequests(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const router = useRouter();
 
@@ -232,11 +264,13 @@ export function AdminPortal({
     Promise.all([
       fetch("/api/payment-requests").then((r) => r.json()),
       fetch("/api/admin/admissions").then((r) => r.json()),
+      fetch("/api/admin/change-requests").then((r) => r.ok ? r.json() : []),
     ])
-      .then(([reqData, admData]) => {
+      .then(([reqData, admData, crData]) => {
         if (!cancelled) {
           if (Array.isArray(reqData)) setPaymentRequests(reqData);
           if (Array.isArray(admData)) setAdmissions(admData);
+          if (Array.isArray(crData)) setChangeRequests(crData);
         }
       })
       .catch(() => {});
@@ -882,6 +916,43 @@ export function AdminPortal({
     }
   };
 
+  const handleReviewChangeRequest = async (request: ChangeRequestItem, action: "approve" | "reject") => {
+    const note =
+      action === "reject"
+        ? window.prompt("Raison du refus (facultatif, visible par l'étudiant) :") || ""
+        : window.confirm("Appliquer les modifications demandées au profil de l'étudiant ?")
+        ? ""
+        : null;
+    if (note === null) return; // admin cancelled approval
+
+    setReviewingChangeId(request.id);
+    try {
+      const res = await fetch(`/api/admin/change-requests/${request.id}/review`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, note }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Erreur lors du traitement");
+      setChangeRequests((cur) =>
+        cur.map((r) =>
+          r.id === request.id
+            ? { ...r, status: action === "approve" ? "approuvee" : "rejete", adminNote: note.trim() || null }
+            : r
+        )
+      );
+      alert(
+        action === "approve"
+          ? "Demande validée : les modifications ont été appliquées au profil de l'étudiant."
+          : "Demande refusée : l'étudiant a été notifié."
+      );
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors du traitement");
+    } finally {
+      setReviewingChangeId(null);
+    }
+  };
+
   const handleDeleteProject = async (project: StudentProjectItem) => {
     if (!window.confirm(`Supprimer le projet « ${project.title} » ?`)) return;
     try {
@@ -1184,6 +1255,23 @@ export function AdminPortal({
             {projects.filter((p) => !p.status || p.status === "en_attente").length > 0 && (
               <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
                 {projects.filter((p) => !p.status || p.status === "en_attente").length} à valider
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => { setActiveTab("changeRequests"); void loadChangeRequests(); }}
+            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
+              activeTab === "changeRequests"
+                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
+                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
+            }`}
+          >
+            <Edit3 className="w-4 h-4" />
+            <span>Demandes de modification ({changeRequests.length})</span>
+            {changeRequests.filter((r) => r.status === "en_attente").length > 0 && (
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                {changeRequests.filter((r) => r.status === "en_attente").length} en attente
               </span>
             )}
           </button>
@@ -2462,6 +2550,113 @@ export function AdminPortal({
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* TAB DEMANDES DE MODIFICATION (étudiants) */}
+        {activeTab === "changeRequests" && (
+          <div className="space-y-6 animate-in fade-in duration-200">
+            <div>
+              <h2 className="text-xl font-bold text-[var(--color-fc-black)]">Demandes de modification des étudiants</h2>
+              <p className="text-xs text-[var(--color-fc-gray-mid)]">
+                Toute modification demandée par un étudiant après son inscription (nom, coordonnées, paiement…)
+                doit être validée ici avant d&apos;être appliquée à son dossier.
+              </p>
+            </div>
+
+            {changeRequests.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--color-fc-gray-light)] bg-white p-10 text-center text-xs text-[var(--color-fc-gray-mid)]">
+                Aucune demande de modification pour le moment.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {changeRequests.map((request) => {
+                  let changes: Record<string, string> = {};
+                  try { changes = JSON.parse(request.payload || "{}"); } catch { changes = {}; }
+                  const fieldLabels: Record<string, string> = {
+                    firstName: "Prénom",
+                    lastName: "Nom",
+                    phone: "Téléphone",
+                    whatsapp: "WhatsApp",
+                    email: "Email",
+                    city: "Ville",
+                    address: "Adresse",
+                  };
+                  const statusBadge =
+                    request.status === "approuvee"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : request.status === "rejete"
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : "bg-amber-50 text-amber-800 border-amber-200";
+                  const statusText =
+                    request.status === "approuvee" ? "Validée" : request.status === "rejete" ? "Refusée" : "En attente";
+                  return (
+                    <div
+                      key={request.id}
+                      className={`rounded-2xl border bg-white p-5 space-y-4 ${
+                        request.status === "en_attente" ? "border-amber-200" : "border-[var(--color-fc-gray-light)]"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <strong className="text-sm text-[var(--color-fc-black)]">{request.studentName}</strong>
+                          <span className="ml-2 font-mono text-[10px] text-[var(--color-fc-gray-mid)]">{request.studentNumber}</span>
+                          <span className="mt-1 block text-[10px] text-[var(--color-fc-gray-mid)]">
+                            Reçue le {new Date(request.createdAt).toLocaleString("fr-FR")}
+                          </span>
+                        </div>
+                        <span className={`rounded-lg border px-2 py-1 text-[10px] font-bold ${statusBadge}`}>{statusText}</span>
+                      </div>
+
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {Object.entries(changes).map(([field, value]) => (
+                          <div key={field} className="rounded-xl bg-[var(--color-fc-bg)] border border-[var(--color-fc-gray-light)] p-2.5 text-xs">
+                            <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--color-fc-gray-mid)]">
+                              {fieldLabels[field] || field}
+                            </span>
+                            <span className="font-semibold text-[var(--color-fc-black)] break-all">{value}</span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {request.paymentNote && (
+                        <div className="rounded-xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-3 text-xs text-[var(--color-fc-black)]">
+                          <strong className="block text-[10px] uppercase tracking-wider text-[var(--color-fc-primary)]">Note liée au paiement</strong>
+                          {request.paymentNote}
+                        </div>
+                      )}
+
+                      {request.adminNote && (
+                        <p className="text-[11px] font-semibold text-rose-700">Note de traitement : {request.adminNote}</p>
+                      )}
+
+                      {request.status === "en_attente" && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            disabled={reviewingChangeId === request.id}
+                            onClick={() => void handleReviewChangeRequest(request, "approve")}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Valider &amp; appliquer
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reviewingChangeId === request.id}
+                            onClick={() => void handleReviewChangeRequest(request, "reject")}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100 disabled:opacity-50"
+                          >
+                            <AlertCircle className="h-3.5 w-3.5" />
+                            Refuser
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

@@ -227,6 +227,18 @@ export const blogArticles = pgTable("blog_articles", {
   publishedAt: text("published_at").notNull(),
 });
 
+export const studentChangeRequests = pgTable("student_change_requests", {
+  id: serial("id").primaryKey(),
+  studentId: integer("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),
+  payload: text("payload").notNull(), // JSON of requested profile changes
+  paymentNote: text("payment_note"), // optional explanation related to payments
+  status: text("status").notNull().default("en_attente"), // 'en_attente' | 'approuvee' | 'rejete'
+  adminNote: text("admin_note"),
+  reviewedBy: text("reviewed_by"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  reviewedAt: timestamp("reviewed_at"),
+});
+
 export const paymentRequests = pgTable("payment_requests", {
   id: serial("id").primaryKey(),
   studentId: integer("student_id").notNull().references(() => students.id, { onDelete: "cascade" }),

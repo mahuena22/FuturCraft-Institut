@@ -13,6 +13,7 @@ import {
   events,
   blogArticles,
   paymentRequests,
+  studentChangeRequests,
 } from "@/db/schema";
 import { ensureDatabaseSeeded } from "@/db/ensure-seed";
 import { and, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
@@ -874,6 +875,171 @@ export async function reviewStudentProject(
     });
     void name;
   }
+  return updated;
+}
+
+// ---------------------------------------------------------------------------
+// Student change requests (any profile/payment change must be validated)
+// ---------------------------------------------------------------------------
+
+const CHANGE_REQUEST_FIELDS = ["firstName", "lastName", "phone", "whatsapp", "email", "city", "address"] as const;
+
+export async function getStudentChangeRequests(studentId: number) {
+  await ensureDatabaseSeeded();
+  return await db
+    .select()
+    .from(studentChangeRequests)
+    .where(eq(studentChangeRequests.studentId, studentId))
+    .orderBy(desc(studentChangeRequests.createdAt));
+}
+
+export async function hasPendingChangeRequest(studentId: number) {
+  await ensureDatabaseSeeded();
+  const rows = await db
+    .select({ id: studentChangeRequests.id })
+    .from(studentChangeRequests)
+    .where(
+      and(
+        eq(studentChangeRequests.studentId, studentId),
+        eq(studentChangeRequests.status, "en_attente")
+      )
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+export async function createStudentChangeRequest(data: {
+  studentId: number;
+  changes: Partial<Record<(typeof CHANGE_REQUEST_FIELDS)[number], string>>;
+  paymentNote?: string;
+}) {
+  await ensureDatabaseSeeded();
+  const clean: Record<string, string> = {};
+  for (const field of CHANGE_REQUEST_FIELDS) {
+    const value = data.changes[field];
+    if (typeof value === "string" && value.trim()) clean[field] = value.trim();
+  }
+  if (Object.keys(clean).length === 0 && !data.paymentNote?.trim()) {
+    throw new Error("Aucune modification demandée");
+  }
+  if (await hasPendingChangeRequest(data.studentId)) {
+    throw new Error("Une demande de modification est déjà en attente de validation");
+  }
+  const [created] = await db
+    .insert(studentChangeRequests)
+    .values({
+      studentId: data.studentId,
+      payload: JSON.stringify(clean),
+      paymentNote: data.paymentNote?.trim() || null,
+      status: "en_attente",
+    })
+    .returning();
+
+  await db.insert(notifications).values({
+    studentId: data.studentId,
+    title: "Demande de modification envoyée",
+    message:
+      "Votre demande de modification de profil a bien été reçue. Elle sera examinée par l'administration avant d'être appliquée.",
+    type: "info",
+  });
+  return created;
+}
+
+export async function getAdminChangeRequests() {
+  await ensureDatabaseSeeded();
+  return await db
+    .select({
+      id: studentChangeRequests.id,
+      studentId: studentChangeRequests.studentId,
+      payload: studentChangeRequests.payload,
+      paymentNote: studentChangeRequests.paymentNote,
+      status: studentChangeRequests.status,
+      adminNote: studentChangeRequests.adminNote,
+      reviewedBy: studentChangeRequests.reviewedBy,
+      createdAt: studentChangeRequests.createdAt,
+      reviewedAt: studentChangeRequests.reviewedAt,
+      studentNumber: students.studentNumber,
+      studentName: sql<string>`concat(${students.firstName}, ' ', ${students.lastName})`,
+      studentFirstName: students.firstName,
+      studentLastName: students.lastName,
+    })
+    .from(studentChangeRequests)
+    .innerJoin(students, eq(studentChangeRequests.studentId, students.id))
+    .orderBy(desc(studentChangeRequests.createdAt));
+}
+
+export async function reviewStudentChangeRequest(
+  id: number,
+  action: "approve" | "reject",
+  options: { note?: string; adminName: string }
+) {
+  await ensureDatabaseSeeded();
+  const [request] = await db
+    .select()
+    .from(studentChangeRequests)
+    .where(eq(studentChangeRequests.id, id));
+  if (!request || request.status !== "en_attente") return null;
+
+  const status = action === "approve" ? "approuvee" : "rejete";
+  const [updated] = await db
+    .update(studentChangeRequests)
+    .set({
+      status,
+      adminNote: options.note?.trim() || null,
+      reviewedBy: options.adminName,
+      reviewedAt: new Date(),
+    })
+    .where(eq(studentChangeRequests.id, id))
+    .returning();
+
+  let changes: Partial<Record<(typeof CHANGE_REQUEST_FIELDS)[number], string>> = {};
+  try {
+    const parsed = JSON.parse(request.payload || "{}");
+    if (parsed && typeof parsed === "object") changes = parsed;
+  } catch {
+    changes = {};
+  }
+
+  if (action === "approve" && Object.keys(changes).length > 0) {
+    const patch: Record<string, unknown> = {};
+    for (const field of CHANGE_REQUEST_FIELDS) {
+      if (typeof changes[field] === "string" && changes[field].trim()) patch[field] = changes[field].trim();
+    }
+    if (Object.keys(patch).length > 0) {
+      await db.update(students).set(patch).where(eq(students.id, request.studentId));
+    }
+  }
+
+  const labels: Record<string, string> = {
+    firstName: "prénom",
+    lastName: "nom",
+    phone: "téléphone",
+    whatsapp: "WhatsApp",
+    email: "email",
+    city: "ville",
+    address: "adresse",
+  };
+  const changedFields = Object.keys(changes)
+    .map((key) => labels[key] || key)
+    .join(", ");
+
+  await db.insert(notifications).values({
+    studentId: request.studentId,
+    title:
+      action === "approve"
+        ? "Demande de modification acceptée"
+        : "Demande de modification refusée",
+    message:
+      action === "approve"
+        ? `Vos modifications (${changedFields || "voir la demande"}) ont été validées et appliquées à votre profil.${
+            options.note?.trim() ? ` Note : ${options.note.trim()}` : ""
+          }`
+        : `Votre demande de modification n'a pas été retenue.${
+            options.note?.trim() ? ` Raison : ${options.note.trim()}` : ""
+          } Vous pouvez soumettre une nouvelle demande.`,
+    type: "info",
+  });
+
   return updated;
 }
 

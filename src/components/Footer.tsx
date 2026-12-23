@@ -119,7 +119,6 @@ export function Footer() {
             <Link href="/politique-confidentialite" className="transition-colors hover:text-white/70">{t("footer.confidentialite")}</Link>
             <Link href="/conditions-inscription" className="transition-colors hover:text-white/70">{t("footer.conditions")}</Link>
             <Link href="/recu" className="transition-colors hover:text-white/70">{t("footer.verifierRecu")}</Link>
-            <Link href="/admin" className="text-[var(--color-fc-cyan)] font-semibold hover:text-[var(--color-fc-primary)]">{t("footer.admin")}</Link>
           </div>
         </div>
       </div>

@@ -776,3 +776,77 @@ textarea:focus-visible {
   letter-spacing: -0.04em;
   color: #125195;
 }
+
+/* ============================================================
+   MOBILE REDESDE — comfort & app-like experience
+   ============================================================ */
+
+@media (max-width: 640px) {
+  /* Prevent iOS/Android auto-zoom when focusing form fields */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Comfortable touch targets */
+  button,
+  a,
+  label,
+  [role="button"] {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  /* Slightly tighter typography rhythm on small screens */
+  body {
+    letter-spacing: -0.005em;
+  }
+}
+
+/* Safe areas (notch / gesture bar) for fixed & sticky mobile elements */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Bottom-sheet style modals on mobile */
+.mobile-sheet {
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 640px) {
+  .mobile-sheet {
+    max-height: 90vh;
+  }
+}
+
+/* Horizontally scrollable tab strips with fade hint */
+.tab-strip {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-strip > * {
+  scroll-snap-align: start;
+}
+
+/* Sticky portal header on mobile */
+@media (max-width: 640px) {
+  .sticky-on-mobile {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+}

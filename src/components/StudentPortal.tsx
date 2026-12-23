@@ -187,10 +187,22 @@ export function StudentPortal({
     verificationCode: string;
   } | null>(null);
 
-  // Profile Edit State
-  const [phoneEdit, setPhoneEdit] = useState(data.student.phone);
-  const [cityEdit, setCityEdit] = useState(data.student.city || "");
-  const [addressEdit, setAddressEdit] = useState(data.student.address || "");
+  // Change requests (profile/payment changes need admin validation)
+  const [changeRequests, setChangeRequests] = useState<any[]>([]);
+  const [changeRequestsLoaded, setChangeRequestsLoaded] = useState(false);
+  const [changeRequestOpen, setChangeRequestOpen] = useState(false);
+  const [changeForm, setChangeForm] = useState({
+    firstName: "",
+    lastName: "",
+    phone: "",
+    whatsapp: "",
+    email: "",
+    city: "",
+    address: "",
+    paymentNote: "",
+  });
+  const [isSubmittingChange, setIsSubmittingChange] = useState(false);
+  const pendingChangeRequest = changeRequests.find((r) => r.status === "en_attente");
 
   // Scholarship (bourse) state
   const [scholarshipOpen, setScholarshipOpen] = useState(false);
@@ -203,7 +215,6 @@ export function StudentPortal({
   const [scholarshipMsg, setScholarshipMsg] = useState<string | null>(null);
   const bourseEligible = isBoursePourEllesEligible(data.formation?.slug);
   const [fedapayLoading, setFedapayLoading] = useState(false);
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileSaveSuccess, setProfileSaveSuccess] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingCv, setIsUploadingCv] = useState(false);
@@ -270,26 +281,49 @@ export function StudentPortal({
     }));
   };
 
-  // Save profile edits
-  const handleSaveProfile = async () => {
-    setIsSavingProfile(true);
+  // Change requests: load history + open pre-filled form
+  const loadChangeRequests = async () => {
     try {
-      const res = await fetch(`/api/student-me`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phone: phoneEdit,
-          city: cityEdit,
-          address: addressEdit,
-        }),
-      });
-      if (res.ok) {
-setProfileSaveSuccess(true);
-        setTimeout(() => setProfileSaveSuccess(false), 3000);
-        await reloadStudent();
-      }
+      const res = await fetch("/api/student-change-requests");
+      if (res.ok) setChangeRequests(await res.json());
+    } catch (e) {
+      console.error(e);
     } finally {
-      setIsSavingProfile(false);
+      setChangeRequestsLoaded(true);
+    }
+  };
+
+  const openChangeRequestForm = () => {
+    setChangeForm({
+      firstName: data.student.firstName || "",
+      lastName: data.student.lastName || "",
+      phone: data.student.phone || "",
+      whatsapp: data.student.whatsapp || "",
+      email: data.student.email || "",
+      city: data.student.city || "",
+      address: data.student.address || "",
+      paymentNote: "",
+    });
+    setChangeRequestOpen(true);
+  };
+
+  const handleSubmitChangeRequest = async () => {
+    setIsSubmittingChange(true);
+    try {
+      const res = await fetch("/api/student-change-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(changeForm),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.error || "Impossible d'envoyer la demande");
+      setChangeRequestOpen(false);
+      await loadChangeRequests();
+      window.alert("Demande envoyée à l'administration. Vos informations seront mises à jour après validation.");
+    } catch (e: any) {
+      window.alert(e?.message || "Erreur lors de l'envoi");
+    } finally {
+      setIsSubmittingChange(false);
     }
   };
 
@@ -516,8 +550,8 @@ setProfileSaveSuccess(true);
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-[var(--color-fc-gray-light)] bg-white px-2 pb-1 text-xs font-bold shadow-sm scrollbar-none">
+        {/* Navigation Tabs (sticky + scroll-snap on mobile) */}
+        <div className="tab-strip sticky-on-mobile flex items-center gap-2 overflow-x-auto rounded-2xl border border-[var(--color-fc-gray-light)] bg-white/95 px-2 pb-1 text-xs font-bold shadow-sm backdrop-blur-sm scrollbar-none">
           <button
             onClick={() => setActiveTab("dashboard")}
             className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
@@ -608,7 +642,7 @@ setProfileSaveSuccess(true);
           </button>
 
           <button
-            onClick={() => setActiveTab("profil")}
+            onClick={() => { setActiveTab("profil"); void loadChangeRequests(); }}
             className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === "profil"
                 ? "border-blue-600 text-[var(--color-fc-primary)]"
@@ -617,6 +651,11 @@ setProfileSaveSuccess(true);
           >
             <Edit3 className="w-4 h-4" />
             <span>Mon Profil</span>
+            {pendingChangeRequest && (
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                1 en attente
+              </span>
+            )}
           </button>
         </div>
 
@@ -1650,78 +1689,250 @@ setProfileSaveSuccess(true);
               )}
 
               <div className="space-y-4 text-xs">
-                <div>
-                  <label className="block font-bold text-[var(--color-fc-black)] mb-1">Nom complet (Verrouillé)</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={`${data.student.firstName} ${data.student.lastName}`}
-                    className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] text-[var(--color-fc-gray-mid)] font-semibold"
-                  />
-                  <span className="text-[10px] text-[var(--color-fc-gray-mid)]">
-                    Modifiable uniquement par l&apos;administration avec pièce d&apos;identité.
-                  </span>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <span className="block font-bold text-[var(--color-fc-black)] mb-1">Nom complet</span>
+                    <div className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] font-semibold text-[var(--color-fc-black)]">
+                      {data.student.firstName} {data.student.lastName}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="block font-bold text-[var(--color-fc-black)] mb-1">Matricule Étudiant</span>
+                    <div className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] font-mono font-bold text-blue-700">
+                      {data.student.studentNumber}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="block font-bold text-[var(--color-fc-black)] mb-1">Téléphone</span>
+                    <div className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)]">
+                      {data.student.phone}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="block font-bold text-[var(--color-fc-black)] mb-1">WhatsApp</span>
+                    <div className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)]">
+                      {data.student.whatsapp || "Non renseigné"}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="block font-bold text-[var(--color-fc-black)] mb-1">Email</span>
+                    <div className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] break-all">
+                      {data.student.email}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="block font-bold text-[var(--color-fc-black)] mb-1">Ville & adresse</span>
+                    <div className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)]">
+                      {data.student.city || "—"}{data.student.address ? ` · ${data.student.address}` : ""}
+                    </div>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block font-bold text-[var(--color-fc-black)] mb-1">Matricule Étudiant</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={data.student.studentNumber}
-                    className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] font-mono font-bold text-blue-700"
-                  />
+                <div className="rounded-xl border border-[var(--color-fc-primary)]/20 bg-[var(--color-fc-surface)] p-3 text-[11px] leading-5 text-[var(--color-fc-black)]">
+                  Toute modification de vos informations (nom, téléphone, email, ville, adresse) ou
+                  liée à votre <strong>paiement</strong> est soumise à la <strong>validation de
+                  l&apos;administration</strong> avant d&apos;être appliquée à votre dossier.
                 </div>
 
-                <div>
-                  <label className="block font-bold text-[var(--color-fc-black)] mb-1">Téléphone d&apos;appel *</label>
-                  <input
-                    type="text"
-                    value={phoneEdit}
-                    onChange={(e) => setPhoneEdit(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
-                  />
-                </div>
+                {pendingChangeRequest && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-800">
+                    <strong>Demande en cours de validation.</strong> Vos modifications seront appliquées
+                    automatiquement dès son acceptation par l&apos;administration.
+                  </div>
+                )}
 
-                <div>
-                  <label className="block font-bold text-[var(--color-fc-black)] mb-1">Ville</label>
-                  <input
-                    type="text"
-                    value={cityEdit}
-                    onChange={(e) => setCityEdit(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[var(--color-fc-black)] mb-1">Adresse ou Quartier</label>
-                  <input
-                    type="text"
-                    value={addressEdit}
-                    onChange={(e) => setAddressEdit(e.target.value)}
-                    className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
-                  />
-                </div>
-
-                <div className="pt-2">
+                <div className="pt-1">
                   <button
-                    onClick={handleSaveProfile}
-                    disabled={isSavingProfile}
-                    className="px-6 py-2.5 rounded-xl font-bold text-xs text-white bg-[var(--color-fc-deep)] hover:bg-[var(--color-fc-primary)]  flex items-center gap-2"
+                    onClick={openChangeRequestForm}
+                    disabled={Boolean(pendingChangeRequest)}
+                    className="px-6 py-2.5 rounded-xl font-bold text-xs text-white bg-[var(--color-fc-deep)] hover:bg-[var(--color-fc-primary)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >
-                    {isSavingProfile ? <span>Enregistrement...</span> : <span>Enregistrer les modifications</span>}
+                    <Edit3 className="w-3.5 h-3.5" />
+                    {pendingChangeRequest ? "Demande déjà en attente" : "Demander une modification"}
                   </button>
                 </div>
               </div>
+            </div>
+
+            {/* Historique des demandes de modification */}
+            <div className="bg-white rounded-2xl border border-[var(--color-fc-gray-light)] p-6 space-y-4 max-w-2xl">
+              <h2 className="text-xl font-bold text-[var(--color-fc-black)]">Mes demandes de modification</h2>
+              {!changeRequestsLoaded ? (
+                <p className="text-xs text-[var(--color-fc-gray-mid)]">Chargement…</p>
+              ) : changeRequests.length === 0 ? (
+                <p className="text-xs text-[var(--color-fc-gray-mid)]">Aucune demande pour le moment.</p>
+              ) : (
+                <div className="space-y-3">
+                  {changeRequests.map((r) => {
+                    let changes: Record<string, string> = {};
+                    try { changes = JSON.parse(r.payload || "{}"); } catch { changes = {}; }
+                    const chips = Object.entries(changes)
+                      .map(([k, v]) => ({ k, v }))
+                      .filter(({ v }) => v);
+                    const statusChip =
+                      r.status === "approuvee"
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : r.status === "rejete"
+                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                        : "bg-amber-50 text-amber-800 border-amber-200";
+                    const statusLabel =
+                      r.status === "approuvee" ? "Validée" : r.status === "rejete" ? "Refusée" : "En attente";
+                    return (
+                      <div key={r.id} className="rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-mono text-[var(--color-fc-gray-mid)]">
+                            {new Date(r.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                          <span className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold ${statusChip}`}>{statusLabel}</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {chips.map(({ k, v }) => (
+                            <span key={k} className="rounded-md bg-white border border-[var(--color-fc-gray-light)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-fc-black)]">
+                              {k === "firstName" ? "Prénom" : k === "lastName" ? "Nom" : k === "phone" ? "Téléphone" : k === "whatsapp" ? "WhatsApp" : k === "email" ? "Email" : k === "city" ? "Ville" : k === "address" ? "Adresse" : k} : {v}
+                            </span>
+                          ))}
+                        </div>
+                        {r.paymentNote && (
+                          <p className="text-[11px] text-[var(--color-fc-gray-mid)]">
+                            <strong>Note paiement :</strong> {r.paymentNote}
+                          </p>
+                        )}
+                        {r.adminNote && (
+                          <p className="text-[11px] font-semibold text-rose-700">
+                            Note de l&apos;administration : {r.adminNote}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         )}
       </div>
 
+      {/* MODAL: DEMANDE DE MODIFICATION (validation admin requise) */}
+      {changeRequestOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--color-fc-deep)]/60 p-0 sm:p-4 backdrop-blur-xs">
+          <div className="max-h-[92vh] w-full sm:max-w-lg overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-[var(--color-fc-gray-light)] bg-white p-5 sm:p-7 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-[var(--color-fc-black)]">Demander une modification</h3>
+                <p className="mt-1 text-[11px] leading-5 text-[var(--color-fc-gray-mid)]">
+                  L&apos;administration validera chaque modification avant qu&apos;elle soit appliquée à votre dossier.
+                </p>
+              </div>
+              <button
+                onClick={() => setChangeRequestOpen(false)}
+                aria-label="Fermer"
+                className="rounded-xl border border-[var(--color-fc-gray-light)] p-2 text-[var(--color-fc-gray-mid)]"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block font-bold text-[var(--color-fc-black)]">Prénom</span>
+                <input
+                  type="text"
+                  value={changeForm.firstName}
+                  onChange={(e) => setChangeForm({ ...changeForm, firstName: e.target.value })}
+                  className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block font-bold text-[var(--color-fc-black)]">Nom</span>
+                <input
+                  type="text"
+                  value={changeForm.lastName}
+                  onChange={(e) => setChangeForm({ ...changeForm, lastName: e.target.value })}
+                  className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block font-bold text-[var(--color-fc-black)]">Téléphone</span>
+                <input
+                  type="text"
+                  value={changeForm.phone}
+                  onChange={(e) => setChangeForm({ ...changeForm, phone: e.target.value })}
+                  className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block font-bold text-[var(--color-fc-black)]">WhatsApp</span>
+                <input
+                  type="text"
+                  value={changeForm.whatsapp}
+                  onChange={(e) => setChangeForm({ ...changeForm, whatsapp: e.target.value })}
+                  className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+                />
+              </label>
+              <label className="block sm:col-span-2">
+                <span className="mb-1 block font-bold text-[var(--color-fc-black)]">Email</span>
+                <input
+                  type="email"
+                  value={changeForm.email}
+                  onChange={(e) => setChangeForm({ ...changeForm, email: e.target.value })}
+                  className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block font-bold text-[var(--color-fc-black)]">Ville</span>
+                <input
+                  type="text"
+                  value={changeForm.city}
+                  onChange={(e) => setChangeForm({ ...changeForm, city: e.target.value })}
+                  className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block font-bold text-[var(--color-fc-black)]">Adresse / Quartier</span>
+                <input
+                  type="text"
+                  value={changeForm.address}
+                  onChange={(e) => setChangeForm({ ...changeForm, address: e.target.value })}
+                  className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+                />
+              </label>
+              <label className="block sm:col-span-2">
+                <span className="mb-1 block font-bold text-[var(--color-fc-black)]">
+                  Précision liée à votre paiement (facultatif)
+                </span>
+                <textarea
+                  rows={3}
+                  value={changeForm.paymentNote}
+                  onChange={(e) => setChangeForm({ ...changeForm, paymentNote: e.target.value })}
+                  placeholder="Ex. : j'ai réglé via un autre numéro MoMo, erreur sur mon échéancier, changement de moyen de paiement…"
+                  className="w-full resize-y p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                onClick={() => setChangeRequestOpen(false)}
+                className="rounded-xl border border-[var(--color-fc-gray-light)] px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)]"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => void handleSubmitChangeRequest()}
+                disabled={isSubmittingChange}
+                className="rounded-xl bg-[var(--color-fc-deep)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)] disabled:opacity-50"
+              >
+                {isSubmittingChange ? "Envoi…" : "Envoyer à l'administration"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* PAYMENT MODAL GATEWAY SIMULATOR */}
       {showPaymentModal && (
-        <div className="fixed inset-0 z-50 bg-[var(--color-fc-deep)]/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-[var(--color-fc-gray-light)] max-w-md w-full p-6 sm:p-8  space-y-6 animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 bg-[var(--color-fc-deep)]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="mobile-sheet bg-white rounded-t-3xl sm:rounded-3xl border border-[var(--color-fc-gray-light)] max-w-md w-full p-6 sm:p-8 overflow-y-auto space-y-6 animate-in zoom-in-95 duration-200 safe-bottom">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-[var(--color-fc-black)] flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-[var(--color-fc-primary)]" />
@@ -1876,8 +2087,8 @@ setProfileSaveSuccess(true);
 
       {/* OFFICIAL DIGITAL RECEIPT PREVIEW MODAL (Printable / Downloadable) */}
       {viewingReceipt && (
-        <div className="fixed inset-0 z-50 bg-[var(--color-fc-deep)]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl border border-[var(--color-fc-gray-light)] max-w-xl w-full p-6 sm:p-10  space-y-6 my-8 animate-in zoom-in-95 duration-200 print:border-none print:shadow-none">
+        <div className="fixed inset-0 z-50 bg-[var(--color-fc-deep)]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+          <div className="mobile-sheet bg-white rounded-t-3xl sm:rounded-3xl border border-[var(--color-fc-gray-light)] max-w-xl w-full p-6 sm:p-10 space-y-6 my-0 sm:my-8 animate-in zoom-in-95 duration-200 print:border-none print:shadow-none safe-bottom">
             {/* Action header */}
             <div className="flex items-center justify-between print:hidden">
               <span className="text-xs font-bold text-[var(--color-fc-primary)] bg-[var(--color-fc-surface)] px-2.5 py-1 rounded-md">
