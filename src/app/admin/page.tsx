@@ -9,7 +9,7 @@
 import loadDynamic from "next/dynamic";
 const AdminPortal = loadDynamic(() => import("@/components/AdminPortal").then((m) => m.AdminPortal), { loading: () => <div className="p-12 text-center text-[var(--color-fc-gray-mid)]">Chargement...</div> });
 import { AdminLogin } from "@/components/AdminLogin";
-import { isAuthenticated } from "@/lib/auth";
+import { isAuthenticated, getAdminSession } from "@/lib/auth";
 import { db } from "@/db";
 import { payments, students, formations, receipts } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
@@ -26,6 +26,7 @@ export default async function AdminPage() {
     return <AdminLogin />;
   }
 
+  const adminSession = await getAdminSession();
   const stats = await getAdminStats();
   const rawStudents = await getAllStudents();
   const formationsList = await getFormations();
@@ -66,6 +67,7 @@ export default async function AdminPage() {
       initialPartnerships={partnerships}
       initialArticles={articles}
       initialProjects={projects}
+      currentAdmin={adminSession ? { name: adminSession.name, role: adminSession.role, userId: adminSession.userId } : null}
     />
   );
 }

@@ -21,6 +21,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ sl
     if (typeof body.installmentsCount === "number" && body.installmentsCount > 0) patch.installmentsCount = body.installmentsCount;
     if (typeof body.isActive === "boolean") patch.isActive = body.isActive;
     if (typeof body.isPopular === "boolean") patch.isPopular = body.isPopular;
+    if (typeof body.imageUrl === "string" && body.imageUrl.trim()) {
+      const url = body.imageUrl.trim();
+      const isSafe =
+        url.startsWith("/uploads/") ||
+        /^https?:\/\//i.test(url);
+      if (!isSafe) {
+        return NextResponse.json({ error: "URL d'image de couverture invalide" }, { status: 400 });
+      }
+      patch.imageUrl = url;
+    }
 
     if (Object.keys(patch).length === 0) {
       return NextResponse.json({ error: "Aucun champ à mettre à jour" }, { status: 400 });

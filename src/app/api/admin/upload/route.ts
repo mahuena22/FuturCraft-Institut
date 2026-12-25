@@ -3,11 +3,12 @@ import { requireAuth, getAdminName } from "@/lib/auth";
 import { storeUpload, validateUploadFile } from "@/lib/uploads";
 import { logAudit } from "@/lib/audit";
 
-const KIND_CONFIG: Record<string, { folder: string; prefix: string; fileKind: "avatar" | "cv" | "project" | "article"; maxBytes: number }> = {
+const KIND_CONFIG: Record<string, { folder: string; prefix: string; fileKind: "avatar" | "cv" | "project" | "article" | "formation"; maxBytes: number }> = {
   avatar: { folder: "students", prefix: "avatar", fileKind: "avatar", maxBytes: 10 * 1024 * 1024 },
   cv: { folder: "cvs", prefix: "cv", fileKind: "cv", maxBytes: 15 * 1024 * 1024 },
   project: { folder: "projects", prefix: "project", fileKind: "project", maxBytes: 12 * 1024 * 1024 },
   article: { folder: "articles", prefix: "article", fileKind: "article", maxBytes: 12 * 1024 * 1024 },
+  formation: { folder: "formations", prefix: "formation", fileKind: "formation", maxBytes: 12 * 1024 * 1024 },
 };
 
 export async function POST(req: NextRequest) {

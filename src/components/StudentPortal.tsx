@@ -57,6 +57,9 @@ interface StudentData {
     email: string;
     avatarUrl: string | null;
     cvUrl: string | null;
+    galleryImages?: string | null;
+    practiceVideoUrl?: string | null;
+    starRating?: number | null;
     moduleProgress?: string | null;
     formationStartDate?: string | null;
     candidateStatus?: string | null;
@@ -218,6 +221,8 @@ export function StudentPortal({
   const [profileSaveSuccess, setProfileSaveSuccess] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingCv, setIsUploadingCv] = useState(false);
+  const [isUploadingGallery, setIsUploadingGallery] = useState(false);
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
 
   // Reload current student (authenticated session)
   const reloadStudent = async () => {
@@ -346,6 +351,91 @@ export function StudentPortal({
     } finally {
       if (kind === "avatar") setIsUploadingAvatar(false);
       else setIsUploadingCv(false);
+    }
+  };
+
+  // Portfolio « à l'œuvre » : photos supplémentaires (max 3) + vidéo de pratique.
+  const galleryImages: string[] = (() => {
+    try {
+      const parsed = data.student.galleryImages ? JSON.parse(data.student.galleryImages) : [];
+      return Array.isArray(parsed) ? parsed.map(String).filter(Boolean).slice(0, 3) : [];
+    } catch {
+      return [];
+    }
+  })();
+
+  const handleUploadGallery = async (file: File) => {
+    setIsUploadingGallery(true);
+    try {
+      const fd = new FormData();
+      fd.append("kind", "gallery");
+      fd.append("file", file);
+      const res = await fetch("/api/student-upload", { method: "POST", body: fd });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de l'envoi de la photo");
+      setProfileSaveSuccess(true);
+      setTimeout(() => setProfileSaveSuccess(false), 3000);
+      await reloadStudent();
+    } catch (err: any) {
+      alert(err.message || "Erreur lors de l'envoi de la photo");
+    } finally {
+      setIsUploadingGallery(false);
+    }
+  };
+
+  const handleRemoveGalleryPhoto = async (url: string) => {
+    if (!window.confirm("Supprimer cette photo de votre galerie ?")) return;
+    try {
+      const next = galleryImages.filter((u) => u !== url);
+      const res = await fetch("/api/student-me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ galleryImages: next }),
+      });
+      if (!res.ok) throw new Error("Impossible de supprimer la photo");
+      setData((prev: any) => ({
+        ...prev,
+        student: { ...prev.student, galleryImages: JSON.stringify(next) },
+      }));
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors de la suppression");
+    }
+  };
+
+  const handleUploadVideo = async (file: File) => {
+    setIsUploadingVideo(true);
+    try {
+      const fd = new FormData();
+      fd.append("kind", "video");
+      fd.append("file", file);
+      const res = await fetch("/api/student-upload", { method: "POST", body: fd });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de l'envoi de la vidéo");
+      setProfileSaveSuccess(true);
+      setTimeout(() => setProfileSaveSuccess(false), 3000);
+      await reloadStudent();
+    } catch (err: any) {
+      alert(err.message || "Erreur lors de l'envoi de la vidéo");
+    } finally {
+      setIsUploadingVideo(false);
+    }
+  };
+
+  const handleRemoveVideo = async () => {
+    if (!window.confirm("Supprimer votre vidéo de pratique ?")) return;
+    try {
+      const res = await fetch("/api/student-me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ practiceVideoUrl: null }),
+      });
+      if (!res.ok) throw new Error("Impossible de supprimer la vidéo");
+      setData((prev: any) => ({
+        ...prev,
+        student: { ...prev.student, practiceVideoUrl: null },
+      }));
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors de la suppression");
     }
   };
 
@@ -1310,7 +1400,24 @@ export function StudentPortal({
 
             {/* Modules details */}
             <div className="bg-white rounded-2xl border border-[var(--color-fc-gray-light)] p-6  space-y-4">
-              <h3 className="text-base font-bold text-[var(--color-fc-black)]">Progression du Curriculum</h3>
+              <div>
+                <h3 className="text-base font-bold text-[var(--color-fc-black)]">Progression du Curriculum</h3>
+                <p className="mt-1 text-xs leading-5 text-[var(--color-fc-gray-mid)]">
+                  Cochez uniquement les modules que vous avez réellement étudiés et acquis :
+                  ce sont eux — et eux seuls — qui apparaîtront comme compétences sur votre
+                  profil public (page Entreprises).{" "}
+                  {(() => {
+                    try {
+                      const progress = JSON.parse(data.student.moduleProgress || "{}");
+                      const modules = data.formation?.modules ? (JSON.parse(data.formation.modules) as any[]) : [];
+                      const done = modules.filter((m) => progress[m.moduleNumber] === "done").length;
+                      return modules.length > 0 ? `${done}/${modules.length} module(s) validé(s).` : "";
+                    } catch {
+                      return "";
+                    }
+                  })()}
+                </p>
+              </div>
               <div className="space-y-3">
                 {data.formation?.modules ? (
                   (JSON.parse(data.formation.modules) as any[]).map((m, idx) => {
@@ -1670,6 +1777,97 @@ export function StudentPortal({
                     )}
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* À l'œuvre : photos de pratique + vidéo */}
+            <div className="bg-white rounded-2xl border border-[var(--color-fc-gray-light)] p-6 space-y-5 max-w-2xl">
+              <div>
+                <h2 className="text-xl font-bold text-[var(--color-fc-black)]">À l&apos;œuvre — photos &amp; vidéo de pratique</h2>
+                <p className="text-xs leading-5 text-[var(--color-fc-gray-mid)]">
+                  En complément de votre photo de profil, ajoutez 2 à 3 photos vous montrant en
+                  pleine pratique et une courte vidéo de démonstration. Elles s&apos;afficheront
+                  sur votre fiche publique (page Entreprises) une fois votre profil activé par
+                  l&apos;administration.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <span className="block text-xs font-bold text-[var(--color-fc-black)]">
+                  Photos de pratique ({galleryImages.length}/3)
+                </span>
+                {galleryImages.length > 0 ? (
+                  <div className="grid grid-cols-3 gap-3">
+                    {galleryImages.map((url, i) => (
+                      <div key={`${url}-${i}`} className="relative overflow-hidden rounded-xl border border-[var(--color-fc-gray-light)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt={`En pratique (${i + 1})`} className="aspect-[4/3] w-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => void handleRemoveGalleryPhoto(url)}
+                          aria-label="Supprimer cette photo"
+                          className="absolute right-1.5 top-1.5 rounded-lg bg-white/90 p-1.5 text-rose-600 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] italic text-[var(--color-fc-gray-mid)]">Aucune photo de pratique pour le moment.</p>
+                )}
+                <label className="block">
+                  <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold transition-colors ${galleryImages.length >= 3 ? "bg-[var(--color-fc-bg)] text-[var(--color-fc-gray-mid)] cursor-not-allowed" : "text-[var(--color-fc-primary)] bg-[var(--color-fc-surface)] hover:bg-blue-100 cursor-pointer"}`}>
+                    <Upload className="h-3.5 w-3.5" />
+                    {isUploadingGallery ? "Envoi..." : galleryImages.length >= 3 ? "Maximum 3 photos atteint" : "Ajouter une photo de pratique"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif"
+                    className="hidden"
+                    disabled={isUploadingGallery || galleryImages.length >= 3}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleUploadGallery(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-3 border-t border-[var(--color-fc-gray-light)] pt-4">
+                <span className="block text-xs font-bold text-[var(--color-fc-black)]">Vidéo « à l&apos;œuvre » (1 vidéo)</span>
+                {data.student.practiceVideoUrl ? (
+                  <div className="space-y-2">
+                    <video src={data.student.practiceVideoUrl} controls playsInline preload="metadata" className="max-h-64 w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-black" />
+                    <button
+                      type="button"
+                      onClick={() => void handleRemoveVideo()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Supprimer la vidéo
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-[11px] italic text-[var(--color-fc-gray-mid)]">Aucune vidéo de pratique pour le moment.</p>
+                )}
+                <label className="block">
+                  <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-fc-surface)] px-3 py-1.5 text-[11px] font-bold text-[var(--color-fc-primary)] hover:bg-blue-100">
+                    <Upload className="h-3.5 w-3.5" />
+                    {isUploadingVideo ? "Envoi de la vidéo..." : data.student.practiceVideoUrl ? "Remplacer la vidéo (MP4/WebM/MOV, 50 Mo max)" : "Ajouter ma vidéo de pratique (MP4/WebM/MOV, 50 Mo max)"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="video/mp4,video/webm,video/quicktime"
+                    className="hidden"
+                    disabled={isUploadingVideo}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void handleUploadVideo(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
               </div>
             </div>
 

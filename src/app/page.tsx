@@ -142,7 +142,7 @@ export default async function HomePage() {
 
     return (
         <div className="overflow-hidden bg-[var(--color-fc-bg)]">
-            {/* â”â‚¬â”â‚¬ HERO â”â‚¬â”â‚¬ */}
+            {/* ──── HERO ──── */}
             <section className="relative isolate overflow-hidden bg-[#06122f] text-white">
                 <Image
                     src="/images/hero-bg.jpg"
@@ -228,7 +228,7 @@ export default async function HomePage() {
                 <IntakeCountdown label={formatIntakeDate("fr")} />
             </div>
 
-            {/* â”â‚¬â”â‚¬ DOMAINES â”â‚¬â”â‚¬ */}
+            {/* ──── DOMAINES ──── */}
             <section className="mx-auto max-w-[84rem] px-4 pt-20 sm:px-6 lg:px-10">
                 <div className="text-center">
                     <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-[var(--color-fc-cyan)]"><T k="home.domainesEyebrow" /></p>
@@ -256,14 +256,14 @@ export default async function HomePage() {
                 </div>
             </section>
 
-            {/* â”â‚¬â”â‚¬ ORIENTATION QUIZ â”â‚¬â”â‚¬ */}
+            {/* ──── ORIENTATION QUIZ ──── */}
             <section className="mx-auto max-w-[84rem] px-4 py-12 sm:px-6 lg:px-10">
                 <div className="mx-auto max-w-3xl">
                     <OrientationQuiz />
                 </div>
             </section>
 
-            {/* â”â‚¬â”â‚¬ PROOF BAR â”â‚¬â”â‚¬ */}
+            {/* ──── PROOF BAR ──── */}
             <section className="relative z-10 mx-auto -mt-8 max-w-[84rem] px-4 sm:px-6 lg:px-10">
                 <div className="grid gap-px overflow-hidden rounded-3xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-gray-light)] shadow-[0_20px_60px_-20px_rgba(7,22,61,0.15)] sm:grid-cols-2 lg:grid-cols-4">
                     {[
@@ -295,7 +295,7 @@ export default async function HomePage() {
                 </div>
             </section>
 
-            {/* â”â‚¬â”â‚¬ FORMATIONS â”â‚¬â”â‚¬ */}
+            {/* ──── FORMATIONS ──── */}
             <section className="mx-auto max-w-[84rem] px-4 py-24 sm:px-6 lg:px-10 lg:py-28">
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
                     <SectionHeading
@@ -368,7 +368,7 @@ export default async function HomePage() {
                 </div>
             </section>
 
-            {/* â”â‚¬â”â‚¬ WHY / METHOD â”â‚¬â”â‚¬ */}
+            {/* ──── WHY / METHOD ──── */}
             <section className="border-y border-[var(--color-fc-gray-light)] bg-white">
                 <div className="mx-auto grid max-w-[84rem] gap-12 px-4 py-24 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:px-10 lg:py-28 lg:gap-16">
                     <div>
@@ -440,7 +440,7 @@ export default async function HomePage() {
                 </div>
             </section>
 
-            {/* â”â‚¬â”â‚¬ TESTIMONIALS â”â‚¬â”â‚¬ */}
+            {/* ──── TESTIMONIALS ──── */}
             <section className="bg-[var(--color-fc-bg)] py-24 lg:py-28">
                 <div className="mx-auto max-w-[84rem] px-4 sm:px-6 lg:px-10">
                     <SectionHeading
@@ -474,7 +474,7 @@ export default async function HomePage() {
                 </div>
             </section>
 
-            {/* â”â‚¬â”â‚¬ PRICING OVERVIEW â”â‚¬â”â‚¬ */}
+            {/* ──── PRICING OVERVIEW ──── */}
             <section className="border-y border-[var(--color-fc-gray-light)] bg-white py-24 lg:py-28">
                 <div className="mx-auto max-w-[84rem] px-4 sm:px-6 lg:px-10">
                     <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
@@ -541,7 +541,7 @@ export default async function HomePage() {
                 </div>
             </section>
 
-            {/* â”â‚¬â”â‚¬ CTA â”â‚¬â”â‚¬ */}
+            {/* ──── CTA ──── */}
             <section className="px-4 py-24 sm:px-6 lg:px-10 lg:py-28">
                 <div className="relative mx-auto max-w-[84rem] overflow-hidden rounded-[2.5rem] bg-[var(--color-fc-deep)] px-6 py-16 sm:px-12 lg:px-16 lg:py-20">
                     <div className="relative grid items-center gap-10 lg:grid-cols-[1fr_auto]">

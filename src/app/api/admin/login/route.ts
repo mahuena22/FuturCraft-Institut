@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticate, SESSION_COOKIE_NAME, SESSION_MAX_AGE, getAdminName } from "@/lib/auth";
+import { authenticate, authenticateStaff, verifyPassword, SESSION_COOKIE_NAME, SESSION_MAX_AGE, getAdminName } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import {
   recordAttempt,
@@ -8,13 +8,17 @@ import {
   rateLimitKey,
   getClientIp,
 } from "@/lib/rate-limit";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const password = typeof body?.password === "string" ? body.password : "";
-    // Clé par IP : l'admin est un compte unique, un attaquant essaie de nombreux
-    // mots de passe, il faut bloquer l'IP, pas une valeur de mot de passe donnée.
+    // Identifiant dédié (email) d'un compte personnel créé par le super-admin
+    // (ex. Agent Administratif). Vide = administrateur principal (ADMIN_PASSWORD).
+    const identifier = String(body?.identifier || body?.email || "").trim().toLowerCase();
     const key = rateLimitKey(getClientIp(req), "admin");
 
     const limit = await tooManyAttempts(key);
@@ -32,7 +36,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const result = authenticate(password);
+    // 1) Compte personnel (agent / financier / admin) identifié par son email.
+    //    Toute erreur base de données retombe sur l'accès super-admin ci-dessous
+    //    pour ne jamais verrouiller l'administrateur principal.
+    let result: ReturnType<typeof authenticate> | null = null;
+    if (identifier) {
+      try {
+        const [account] = await db
+          .select()
+          .from(users)
+          .where(eq(users.email, identifier))
+          .limit(1);
+        if (account && account.isActive !== false && verifyPassword(password, account.passwordHash)) {
+          result = authenticateStaff({
+            id: account.id,
+            name: account.name,
+            role: account.role,
+          });
+        }
+      } catch (e) {
+        console.error("POST /api/admin/login: recherche de compte personnel échouée, repli super-admin:", e);
+      }
+    }
+
+    // 2) Administrateur principal (mot de passe configuré par variable d'environnement).
+    if (!result?.ok) {
+      result = authenticate(password);
+    }
 
     if (!result.ok || !result.cookie) {
       await recordAttempt(key);
@@ -40,24 +70,23 @@ export async function POST(req: NextRequest) {
         actor: "Inconnu",
         action: "admin_login_failed",
         targetType: "session",
-        details: "Tentative de connexion admin échouée",
+        details: identifier ? `Échec de connexion admin (identifiant : ${identifier})` : "Tentative de connexion admin échouée",
         ip: getClientIp(req),
       });
-      return NextResponse.json({ error: "Mot de passe incorrect" }, { status: 401 });
+      return NextResponse.json({ error: "Identifiant ou mot de passe incorrect" }, { status: 401 });
     }
 
-    // Succès → réinitialise la jauge pour cet identifiant
     await resetAttempts(key);
 
     void logAudit({
-      actor: getAdminName(),
+      actor: result.name || getAdminName(),
       action: "admin_login",
       targetType: "session",
-      details: "Connexion à la console d'administration",
+      details: `Connexion à la console d'administration (${result.role || "super_admin"})`,
       ip: getClientIp(req),
     });
 
-    const res = NextResponse.json({ success: true });
+    const res = NextResponse.json({ success: true, role: result.role, name: result.name });
     res.cookies.set(SESSION_COOKIE_NAME, result.cookie, {
       httpOnly: true,
       sameSite: "lax",

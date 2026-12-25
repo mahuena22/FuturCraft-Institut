@@ -190,6 +190,7 @@ export async function createStudentWithPlan(data: {
       guardianRelation: data.guardianRelation || "",
       residenceCountry: data.residenceCountry || "Bénin",
       status: "preinscrit",
+      starRating: 1, // chaque nouvel inscrit démarre avec 1 étoile
       totalAmount: total,
       paidAmount: 0,
       remainingAmount: total,
@@ -257,7 +258,9 @@ export async function validateStudent(id: number, adminName?: string, note?: str
     .update(students)
     .set({
       status: "inscrit",
-      profileVisible: true,
+      // La validation du dossier n'affiche PAS le profil sur la page Entreprises :
+      // l'admin l'active manuellement via le bouton « Activer profil ».
+      profileVisible: false,
       validationNote: note || null,
       validatedBy: adminName || null,
       validatedAt: new Date(),
@@ -638,6 +641,40 @@ export async function getScholarshipRequests() {
   }));
 }
 
+function parseStringArray(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Modules réellement cochés comme acquis par l'étudiant (moduleProgress = "done"). */
+function getAcquiredModuleTitles(
+  modulesJson: string | null | undefined,
+  progressJson: string | null | undefined
+): string[] {
+  let progress: Record<string, string> = {};
+  try {
+    const parsed = progressJson ? JSON.parse(progressJson) : {};
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) progress = parsed;
+  } catch {
+    progress = {};
+  }
+  try {
+    const modules = modulesJson ? JSON.parse(modulesJson) : [];
+    if (!Array.isArray(modules)) return [];
+    return modules
+      .filter((m: any) => m && progress[String(m.moduleNumber)] === "done")
+      .map((m: any) => String(m.title || m.moduleNumber || "").trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 export async function getValidatedStudentTalents() {
   await ensureDatabaseSeeded();
   const rows = await db
@@ -650,8 +687,13 @@ export async function getValidatedStudentTalents() {
       avatarUrl: students.avatarUrl,
       cvUrl: students.cvUrl,
       status: students.status,
+      starRating: students.starRating,
+      galleryImages: students.galleryImages,
+      practiceVideoUrl: students.practiceVideoUrl,
+      moduleProgress: students.moduleProgress,
+      professionalStatus: students.professionalStatus,
       formationTitle: formations.title,
-      formationTools: formations.tools,
+      formationModules: formations.modules,
       validatedAt: students.validatedAt,
     })
     .from(students)
@@ -683,23 +725,23 @@ export async function getValidatedStudentTalents() {
   }
 
   return rows.map((r) => {
-    let tools: string[] = [];
-    try {
-      const parsed = JSON.parse(r.formationTools || "[]");
-      if (Array.isArray(parsed)) tools = parsed.slice(0, 6).map(String);
-    } catch {
-      tools = [];
-    }
+    // Seuls les modules cochés par l'étudiant comme acquis sont affichés publiquement.
+    const acquiredModules = getAcquiredModuleTitles(r.formationModules, r.moduleProgress);
     const studentProjectsList = projectsByStudent.get(r.id) || [];
     return {
       name: `${r.firstName} ${r.lastName}`,
       formation: r.formationTitle,
-      skills: tools.length ? tools : ["—"],
-      status: r.status === "actif" ? "Disponible immédiatement" : "Recherche de stage",
+      skills: acquiredModules,
+      status:
+        r.professionalStatus?.trim() ||
+        (r.status === "actif" ? "Disponible immédiatement" : "Recherche de stage"),
       campus: r.city || "Cotonou, Bénin",
       matricule: r.studentNumber,
+      starRating: Math.min(5, Math.max(1, Number(r.starRating) || 1)),
       photoUrl: r.avatarUrl || undefined,
       cvUrl: r.cvUrl || undefined,
+      galleryImages: parseStringArray(r.galleryImages).slice(0, 3),
+      practiceVideoUrl: r.practiceVideoUrl || undefined,
       projects: studentProjectsList.map((p) => ({ id: p.id, title: p.title, tagline: p.tagline, coverImage: p.coverImage })),
     };
   });

@@ -8,6 +8,7 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("etudiant"), // 'super_admin' | 'admin' | 'agent' | 'financier' | 'etudiant'
   avatarUrl: text("avatar_url"),
   passwordHash: text("password_hash"),
+  isActive: boolean("is_active").notNull().default(true), // staff account enabled (agent/financier créé par le super-admin)
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -77,7 +78,10 @@ export const students = pgTable("students", {
   formationId: integer("formation_id").references(() => formations.id).notNull(),
   promotionId: integer("promotion_id").references(() => promotions.id),
   status: text("status").notNull().default("preinscrit"), // 'preinscrit' | 'rejete' | 'inscrit' | 'actif' | 'termine' | 'suspendu' | 'alumni'
-  profileVisible: boolean("profile_visible").notNull().default(false), // validated students appear on the Entreprise page
+  profileVisible: boolean("profile_visible").notNull().default(false), // mis en ligne sur la page Entreprises UNIQUEMENT après activation manuelle par l'admin (bouton « Activer profil »)
+  starRating: integer("star_rating").notNull().default(1), // évaluation admin 1-5 étoiles (1 par défaut à l'inscription), affichée publiquement
+  galleryImages: text("gallery_images"), // JSON string array : 2-3 photos « à l'œuvre » de l'étudiant
+  practiceVideoUrl: text("practice_video_url"), // vidéo de l'étudiant en pleine pratique (« à l'œuvre »)
   validationNote: text("validation_note"), // admin message on reject/approve
   validatedBy: text("validated_by"), // admin name who reviewed this student
   validatedAt: timestamp("validated_at"),

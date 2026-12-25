@@ -20,17 +20,26 @@ export const ALLOWED_IMAGE_EXTENSIONS = [
 
 export const ALLOWED_DOCUMENT_EXTENSIONS = ["pdf"];
 
+export const ALLOWED_VIDEO_EXTENSIONS = ["mp4", "webm", "mov", "m4v"];
+
 export function getFileExtension(filename: string) {
   return (filename.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 export function validateUploadFile(
   file: File,
-  kind: "avatar" | "cv" | "project" | "article",
+  kind: "avatar" | "cv" | "project" | "article" | "gallery" | "video" | "formation",
   maxBytes = 15 * 1024 * 1024
 ): string | null {
   const ext = getFileExtension(file.name);
-  if (kind === "cv") {
+  if (kind === "video") {
+    if (!ALLOWED_VIDEO_EXTENSIONS.includes(ext)) {
+      return "Format vidéo non supporté (MP4, WebM, MOV acceptés).";
+    }
+    if (file.type && !file.type.startsWith("video/") && file.type !== "application/octet-stream") {
+      return "Le fichier sélectionné n'est pas une vidéo valide.";
+    }
+  } else if (kind === "cv") {
     if (!ALLOWED_DOCUMENT_EXTENSIONS.includes(ext)) {
       return "Le CV doit être au format PDF.";
     }

@@ -30,7 +30,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
     const isSafeStudentFileUrl = (url: string) => {
-      if (/^\/uploads\/students\/[a-zA-Z0-9._-]+$/.test(url)) return true;
+      if (/^\/uploads\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9._-]+$/.test(url)) return true;
       try {
         const host = new URL(url).hostname;
         return host.endsWith(".public.blob.vercel-storage.com") || host.endsWith(".blob.vercel-storage.com");
@@ -51,6 +51,21 @@ export async function PATCH(req: NextRequest) {
       const v = body.cvUrl ? String(body.cvUrl) : "";
       if (v && !isSafeStudentFileUrl(v)) return NextResponse.json({ error: "cvUrl invalide" }, { status: 400 });
       patch.cvUrl = v || null;
+    }
+    // Portfolio « à l'œuvre » : 2-3 photos supplémentaires + 1 vidéo de pratique.
+    if (body.galleryImages !== undefined) {
+      const list = Array.isArray(body.galleryImages)
+        ? body.galleryImages.map((u: unknown) => String(u || "").trim()).filter(Boolean)
+        : null;
+      if (!list || list.length > 3 || list.some((u: string) => !isSafeStudentFileUrl(u))) {
+        return NextResponse.json({ error: "Galerie invalide (maximum 3 photos téléversées depuis votre espace)" }, { status: 400 });
+      }
+      patch.galleryImages = JSON.stringify(list);
+    }
+    if (body.practiceVideoUrl !== undefined) {
+      const v = body.practiceVideoUrl ? String(body.practiceVideoUrl) : "";
+      if (v && !isSafeStudentFileUrl(v)) return NextResponse.json({ error: "practiceVideoUrl invalide" }, { status: 400 });
+      patch.practiceVideoUrl = v || null;
     }
     if (body.moduleProgress !== undefined) {
       const v = body.moduleProgress ? String(body.moduleProgress) : "";

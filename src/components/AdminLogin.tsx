@@ -6,6 +6,7 @@ import { ShieldCheck, KeyRound, Lock, ArrowRight, Eye, EyeOff } from "lucide-rea
 
 export function AdminLogin() {
   const router = useRouter();
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +20,7 @@ export function AdminLogin() {
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ password, identifier: identifier.trim() || undefined }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -48,6 +49,24 @@ export function AdminLogin() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5 p-8">
+            <div>
+              <label htmlFor="admin-identifier" className="mb-1.5 block text-sm font-semibold text-[var(--color-fc-black)]">
+                Identifiant (compte personnel)
+              </label>
+              <input
+                id="admin-identifier"
+                type="email"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="agent@futurcraft.bj — vide pour le super-admin"
+                autoComplete="username"
+                className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-4 py-3 text-sm text-[var(--color-fc-black)] outline-none transition-colors focus:border-[var(--color-fc-primary)]"
+              />
+              <p className="mt-1 text-[11px] text-[var(--color-fc-gray-mid)]">
+                Administrateur principal : laissez ce champ vide et utilisez votre mot de passe habituel.
+              </p>
+            </div>
+
             <div>
               <label htmlFor="admin-password" className="mb-1.5 block text-sm font-semibold text-[var(--color-fc-black)]">
                 Mot de passe administrateur

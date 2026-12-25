@@ -35,7 +35,11 @@ import {
   AlertCircle,
   Download,
   GraduationCap,
+  Eye,
+  History,
+  Camera,
 } from "lucide-react";
+import { StarRatingInput, clampStarRating } from "@/components/StarRating";
 import { AdminLiveCharts } from "@/components/admin/AdminCharts";
 import {
   BOURSE_POUR_ELLES_PAYABLE,
@@ -75,6 +79,7 @@ interface StudentItem {
   cvUrl?: string | null;
   profileVisible: boolean;
   validatedAt: Date | null;
+  starRating?: number | null;
 }
 
 interface PaymentItem {
@@ -123,6 +128,7 @@ interface FormationItem {
   mode: string;
   isActive: boolean | null;
   isPopular: boolean | null;
+  imageUrl?: string | null;
 }
 
 interface PartnershipItem {
@@ -224,6 +230,9 @@ const AUDIT_ACTION_META: Record<string, { label: string; badge: string }> = {
   reject_project: { label: "Projet refusé", badge: "bg-rose-50 text-rose-700 border-rose-200" },
   approve_change_request: { label: "Demande de modification acceptée", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
   reject_change_request: { label: "Demande de modification refusée", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  create_staff_account: { label: "Compte personnel créé", badge: "bg-violet-50 text-violet-700 border-violet-200" },
+  update_staff_account: { label: "Compte personnel modifié", badge: "bg-violet-50 text-violet-700 border-violet-200" },
+  delete_staff_account: { label: "Compte personnel supprimé", badge: "bg-rose-50 text-rose-700 border-rose-200" },
 };
 
 function auditActionMeta(action: string) {
@@ -243,6 +252,7 @@ export function AdminPortal({
   initialPartnerships,
   initialArticles,
   initialProjects,
+  currentAdmin,
 }: {
   initialStats: AdminStats;
   initialStudents: StudentItem[];
@@ -251,7 +261,10 @@ export function AdminPortal({
   initialPartnerships: PartnershipItem[];
   initialArticles?: ArticleItem[];
   initialProjects: StudentProjectItem[];
+  currentAdmin?: { name: string; role: string; userId: number } | null;
 }) {
+  const isSuperAdmin = !currentAdmin || currentAdmin.role === "super_admin";
+  const actorName = currentAdmin?.name || "Administration FuturCraft (Super Admin)";
   const [stats, setStats] = useState<AdminStats>(initialStats);
   const [students, setStudents] = useState<StudentItem[]>(initialStudents);
   const [payments, setPayments] = useState<PaymentItem[]>(initialPayments);
@@ -262,8 +275,7 @@ export function AdminPortal({
   const [formations, setFormations] = useState<FormationItem[]>(formationsList);
   const [admissions, setAdmissions] = useState<AdmissionItem[]>([]);
 
-  const [currentRole, setCurrentRole] = useState<"super_admin" | "agent" | "financier">("super_admin");
-  const [activeTab, setActiveTab] = useState<"dashboard" | "validations" | "etudiants" | "paiements" | "formations" | "articles" | "projects" | "changeRequests" | "roles" | "partenariats" | "rappels" | "bourses" | "audit">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "validations" | "etudiants" | "paiements" | "formations" | "articles" | "projects" | "changeRequests" | "roles" | "partenariats" | "rappels" | "bourses" | "audit">("etudiants");
 
   // Student change requests (profile/payment changes needing validation)
   interface ChangeRequestItem {
@@ -742,7 +754,9 @@ export function AdminPortal({
     mode: "",
     isActive: true,
     isPopular: false,
+    imageUrl: "",
   });
+  const [formationImageBusy, setFormationImageBusy] = useState(false);
   const [isSavingFormation, setIsSavingFormation] = useState(false);
 
   // Article editor modal
@@ -761,9 +775,9 @@ export function AdminPortal({
   });
   const [projectEditorOpen, setProjectEditorOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectEditorItem | null>(null);
+  // Dossier validé (indépendamment de l'activation publique du profil Entreprises).
   const validatedStudents = students.filter(
     (student) =>
-      student.profileVisible &&
       student.validatedAt &&
       ["inscrit", "actif", "termine", "alumni"].includes(student.status)
   );
@@ -846,6 +860,7 @@ export function AdminPortal({
       mode: f.mode,
       isActive: f.isActive !== null ? f.isActive : true,
       isPopular: f.isPopular !== null ? f.isPopular : false,
+      imageUrl: f.imageUrl || "",
     });
   };
 
@@ -868,6 +883,7 @@ export function AdminPortal({
           mode: formationForm.mode,
           isActive: formationForm.isActive,
           isPopular: formationForm.isPopular,
+          imageUrl: formationForm.imageUrl.trim() || undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -881,6 +897,24 @@ export function AdminPortal({
       alert(err.message || "Erreur");
     } finally {
       setIsSavingFormation(false);
+    }
+  };
+
+  // Upload de la photo de couverture d'une filière
+  const handleFormationImageUpload = async (file: File) => {
+    setFormationImageBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append("kind", "formation");
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.url) throw new Error(d.error || "Échec du téléversement de l'image");
+      setFormationForm((p) => ({ ...p, imageUrl: d.url }));
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors du téléversement de l'image");
+    } finally {
+      setFormationImageBusy(false);
     }
   };
 
@@ -1075,12 +1109,7 @@ export function AdminPortal({
     setIsRecordingPayment(true);
 
     try {
-      const recordedByStaff =
-        currentRole === "financier"
-          ? "Sarah Menou (Caissière Centrale)"
-          : currentRole === "agent"
-          ? "Marcelle Agossou (Agent Administratif)"
-          : "Administration FuturCraft (Super Admin)";
+      const recordedByStaff = actorName;
 
       const res = await fetch("/api/payments", {
         method: "POST",
@@ -1151,6 +1180,153 @@ export function AdminPortal({
     }
   };
 
+  // ===== VOIR / HISTORIQUE (fiche étudiant complète) =====
+  const [studentDetail, setStudentDetail] = useState<any | null>(null);
+  const [studentDetailMode, setStudentDetailMode] = useState<"voir" | "historique">("voir");
+  const [studentDetailLoading, setStudentDetailLoading] = useState(false);
+  const [busyStudentActionId, setBusyStudentActionId] = useState<number | null>(null);
+
+  const openStudentDetail = async (student: StudentItem, mode: "voir" | "historique") => {
+    setStudentDetailMode(mode);
+    setStudentDetail(null);
+    setStudentDetailLoading(true);
+    try {
+      const res = await fetch(`/api/students/${student.id}`);
+      if (!res.ok) throw new Error("Impossible de charger la fiche de l'étudiant");
+      setStudentDetail(await res.json());
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors du chargement");
+    } finally {
+      setStudentDetailLoading(false);
+    }
+  };
+
+  // ===== ÉVALUER (1-5 étoiles) =====
+  const handleRateStudent = async (student: StudentItem, rating: number) => {
+    setBusyStudentActionId(student.id);
+    try {
+      const res = await fetch(`/api/students/${student.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ starRating: rating }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de l'évaluation");
+      setStudents((prev) => prev.map((s) => (s.id === student.id ? { ...s, starRating: rating } : s)));
+      setStudentDetail((prev: any) =>
+        prev?.student?.id === student.id ? { ...prev, student: { ...prev.student, starRating: rating } } : prev
+      );
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors de l'évaluation");
+    } finally {
+      setBusyStudentActionId(null);
+    }
+  };
+
+  // ===== ACTIVER / DÉSACTIVER le profil public (page Entreprises) =====
+  const handleToggleProfileVisible = async (student: StudentItem) => {
+    const next = !student.profileVisible;
+    if (next && !["inscrit", "actif", "termine", "alumni"].includes(student.status)) {
+      alert("Seul un étudiant validé peut être activé sur la page Entreprises.");
+      return;
+    }
+    setBusyStudentActionId(student.id);
+    try {
+      const res = await fetch(`/api/students/${student.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileVisible: next }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de la mise à jour");
+      setStudents((prev) => prev.map((s) => (s.id === student.id ? { ...s, profileVisible: next } : s)));
+      setAdmissions((prev) => prev.map((a) => (a.id === student.id ? { ...a, profileVisible: next } : a)));
+      setStudentDetail((prev: any) =>
+        prev?.student?.id === student.id ? { ...prev, student: { ...prev.student, profileVisible: next } } : prev
+      );
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors de la mise à jour");
+    } finally {
+      setBusyStudentActionId(null);
+    }
+  };
+
+  // ===== Comptes du personnel (créés par le super-admin : Agent Administratif…) =====
+  interface StaffAccountItem { id: number; name: string; email: string; phone: string | null; role: string; isActive: boolean; createdAt: string }
+  const [staffAccounts, setStaffAccounts] = useState<StaffAccountItem[]>([]);
+  const [staffAccountsLoaded, setStaffAccountsLoaded] = useState(false);
+  const [staffForm, setStaffForm] = useState({ name: "", email: "", phone: "", password: "", role: "agent" });
+  const [staffBusy, setStaffBusy] = useState(false);
+
+  const loadStaffAccounts = async () => {
+    try {
+      const res = await fetch("/api/admin/accounts");
+      if (res.ok) setStaffAccounts(await res.json());
+      setStaffAccountsLoaded(true);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleCreateStaffAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!staffForm.name.trim() || !staffForm.email.trim() || staffForm.password.length < 8) {
+      alert("Nom, email identifiant et mot de passe (8 caractères minimum) requis.");
+      return;
+    }
+    setStaffBusy(true);
+    try {
+      const res = await fetch("/api/admin/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(staffForm),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de la création du compte");
+      setStaffAccounts((prev) => [...prev, d.account]);
+      setStaffForm({ name: "", email: "", phone: "", password: "", role: "agent" });
+      alert("Compte créé. L'utilisateur peut se connecter avec son email et son mot de passe.");
+    } catch (err: any) {
+      alert(err?.message || "Erreur lors de la création du compte");
+    } finally {
+      setStaffBusy(false);
+    }
+  };
+
+  const handleStaffPatch = async (id: number, patch: Record<string, unknown>, successMsg: string) => {
+    setStaffBusy(true);
+    try {
+      const res = await fetch("/api/admin/accounts", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, ...patch }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur de mise à jour du compte");
+      setStaffAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...d.account } : a)));
+      alert(successMsg);
+    } catch (err: any) {
+      alert(err?.message || "Erreur");
+    } finally {
+      setStaffBusy(false);
+    }
+  };
+
+  const handleDeleteStaffAccount = async (account: StaffAccountItem) => {
+    if (!window.confirm(`Supprimer définitivement le compte de ${account.name} (${account.email}) ?`)) return;
+    setStaffBusy(true);
+    try {
+      const res = await fetch(`/api/admin/accounts?id=${account.id}`, { method: "DELETE" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de la suppression");
+      setStaffAccounts((prev) => prev.filter((a) => a.id !== account.id));
+    } catch (err: any) {
+      alert(err?.message || "Erreur lors de la suppression");
+    } finally {
+      setStaffBusy(false);
+    }
+  };
+
   // Update partnership request status
   const handlePartnerStatusChange = async (id: number, status: string) => {
     try {
@@ -1193,39 +1369,19 @@ export function AdminPortal({
             </div>
           </div>
 
-          {/* Role selector dropdown */}
-          <div className="flex items-center gap-2 bg-white/10 p-1.5 rounded-xl border border-white/15 text-xs">
-            <span className="text-[var(--color-fc-gray-mid)] font-semibold px-2">Rôle actif :</span>
-            <button
-              onClick={() => setCurrentRole("super_admin")}
-              className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
-                currentRole === "super_admin"
-                  ? "bg-[var(--color-fc-primary)] text-white "
-                  : "text-white/60 hover:text-white"
-              }`}
-            >
-              Super Admin
-            </button>
-            <button
-              onClick={() => setCurrentRole("financier")}
-              className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
-                currentRole === "financier"
-                  ? "bg-emerald-600 text-white "
-                  : "text-white/60 hover:text-white"
-              }`}
-            >
-              Caissier / Financier
-            </button>
-            <button
-              onClick={() => setCurrentRole("agent")}
-              className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
-                currentRole === "agent"
-                  ? "bg-[var(--color-fc-deep)] text-white "
-                  : "text-white/60 hover:text-white"
-              }`}
-            >
-              Agent Administratif
-            </button>
+          {/* Session réelle : compte connecté (le rôle n'est plus simulé) */}
+          <div className="flex items-center gap-2 bg-white/10 px-3 py-2 rounded-xl border border-white/15 text-xs">
+            <span className="text-[var(--color-fc-gray-mid)] font-semibold">Connecté :</span>
+            <span className="font-bold text-white">{actorName}</span>
+            <span className="rounded bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white">
+              {currentAdmin?.role === "agent"
+                ? "Agent Administratif"
+                : currentAdmin?.role === "financier"
+                ? "Caissier / Financier"
+                : currentAdmin?.role === "admin"
+                ? "Administrateur"
+                : "Super Admin"}
+            </span>
           </div>
 
           <button
@@ -1238,18 +1394,30 @@ export function AdminPortal({
           </button>
         </div>
 
-        {/* Tab Navigation */}
+        {/* Tab Navigation — ordre demandé : étudiants, paiements, validations, bourses, demandes de modification, formations, projets, audit, puis le reste */}
         <div className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-[var(--color-fc-gray-light)] bg-white px-2 pb-1 text-xs font-bold shadow-sm scrollbar-none">
           <button
-            onClick={() => setActiveTab("dashboard")}
+            onClick={() => setActiveTab("etudiants")}
             className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
-              activeTab === "dashboard"
+              activeTab === "etudiants"
                 ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
                 : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
             }`}
           >
-            <TrendingUp className="w-4 h-4" />
-            <span>Tableau de Bord &amp; Recouvrement</span>
+            <Users className="w-4 h-4" />
+            <span>Gestion des Étudiants ({students.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("paiements")}
+            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
+              activeTab === "paiements"
+                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
+                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
+            }`}
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>Administration et paiement ({payments.length})</span>
           </button>
 
           <button
@@ -1287,6 +1455,52 @@ export function AdminPortal({
           </button>
 
           <button
+            onClick={() => { setActiveTab("changeRequests"); void loadChangeRequests(); }}
+            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
+              activeTab === "changeRequests"
+                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
+                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
+            }`}
+          >
+            <Edit3 className="w-4 h-4" />
+            <span>Demande de modification ({changeRequests.length})</span>
+            {changeRequests.filter((r) => r.status === "en_attente").length > 0 && (
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                {changeRequests.filter((r) => r.status === "en_attente").length} en attente
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => setActiveTab("formations")}
+            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
+              activeTab === "formations"
+                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
+                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
+            }`}
+          >
+            <Layers className="w-4 h-4" />
+            <span>Formations et tarifs ({formations.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("projects")}
+            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
+              activeTab === "projects"
+                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
+                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
+            }`}
+          >
+            <FolderGit2 className="w-4 h-4" />
+            <span>Projet étudiant ({projects.length})</span>
+            {projects.filter((p) => !p.status || p.status === "en_attente").length > 0 && (
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                {projects.filter((p) => !p.status || p.status === "en_attente").length} à valider
+              </span>
+            )}
+          </button>
+
+          <button
             onClick={() => { setActiveTab("audit"); if (!auditLoaded) void loadAuditLogs(); }}
             className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === "audit"
@@ -1299,39 +1513,15 @@ export function AdminPortal({
           </button>
 
           <button
-            onClick={() => setActiveTab("etudiants")}
+            onClick={() => setActiveTab("dashboard")}
             className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
-              activeTab === "etudiants"
+              activeTab === "dashboard"
                 ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
                 : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
             }`}
           >
-            <Users className="w-4 h-4" />
-            <span>Gestion des Étudiants ({students.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("paiements")}
-            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
-              activeTab === "paiements"
-                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
-                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
-            }`}
-          >
-            <CreditCard className="w-4 h-4" />
-            <span>Administration des Paiements ({payments.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab("formations")}
-            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
-              activeTab === "formations"
-                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
-                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            <span>Formations &amp; Tarifs ({formations.length})</span>
+            <TrendingUp className="w-4 h-4" />
+            <span>Tableau de Bord &amp; Recouvrement</span>
           </button>
 
           <button
@@ -1347,40 +1537,6 @@ export function AdminPortal({
           </button>
 
           <button
-            onClick={() => setActiveTab("projects")}
-            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
-              activeTab === "projects"
-                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
-                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
-            }`}
-          >
-            <FolderGit2 className="w-4 h-4" />
-            <span>Projets étudiants ({projects.length})</span>
-            {projects.filter((p) => !p.status || p.status === "en_attente").length > 0 && (
-              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                {projects.filter((p) => !p.status || p.status === "en_attente").length} à valider
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => { setActiveTab("changeRequests"); void loadChangeRequests(); }}
-            className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
-              activeTab === "changeRequests"
-                ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
-                : "border-transparent text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
-            }`}
-          >
-            <Edit3 className="w-4 h-4" />
-            <span>Demandes de modification ({changeRequests.length})</span>
-            {changeRequests.filter((r) => r.status === "en_attente").length > 0 && (
-              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                {changeRequests.filter((r) => r.status === "en_attente").length} en attente
-              </span>
-            )}
-          </button>
-
-          <button
             onClick={() => setActiveTab("partenariats")}
             className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === "partenariats"
@@ -1392,8 +1548,8 @@ export function AdminPortal({
             <span>Demandes de Partenariat ({partnerships.length})</span>
           </button>
 
-<button
-            onClick={() => setActiveTab("roles")}
+          <button
+            onClick={() => { setActiveTab("roles"); if (!staffAccountsLoaded) void loadStaffAccounts(); }}
             className={`px-4 py-3 border-b-2 whitespace-nowrap transition-all flex items-center gap-2 ${
               activeTab === "roles"
                 ? "border-[var(--color-fc-primary)] text-[var(--color-fc-primary)]"
@@ -1455,7 +1611,7 @@ export function AdminPortal({
                     onClick={() => setActiveTab("validations")}
                     className="text-[var(--color-fc-primary)] font-bold hover:underline"
                   >
-                    Valider les comptes â†’
+                    Valider les comptes →
                   </button>
                 </div>
               </div>
@@ -1517,7 +1673,7 @@ export function AdminPortal({
                     onClick={() => setActiveTab("paiements")}
                     className="text-xs font-bold text-[var(--color-fc-primary)] hover:underline"
                   >
-                    Voir tous les encaissements â†’
+                    Voir tous les encaissements →
                   </button>
                 </div>
 
@@ -1608,7 +1764,7 @@ export function AdminPortal({
               <div>
                 <h2 className="text-xl font-bold text-[var(--color-fc-black)]">Validation des Comptes Étudiants</h2>
                 <p className="text-xs text-[var(--color-fc-gray-mid)]">
-                  Chaque nouvel étudiant doit être validé avant de pouvoir se connecter et apparaître sur la page Entreprises.
+                  Chaque nouvel étudiant doit être validé avant de pouvoir se connecter. L&apos;affichage sur la page Entreprises reste ensuite désactivé : activez le profil manuellement (bouton « ACTIVER PROFIL ») depuis Gestion des étudiants.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -2143,6 +2299,9 @@ export function AdminPortal({
                             {st.firstName} {st.lastName}
                           </strong>
                           <span className="text-[10px] text-[var(--color-fc-gray-mid)]">{st.city || "Cotonou"}</span>
+                          {st.profileVisible && (
+                            <span className="mt-0.5 block text-[10px] font-bold text-emerald-600">● Profil public actif (Entreprises)</span>
+                          )}
                         </td>
                         <td className="py-3 px-4 text-[var(--color-fc-gray-mid)]">
                           <div>{st.phone}</div>
@@ -2174,16 +2333,55 @@ export function AdminPortal({
                             Reste : {st.remainingAmount.toLocaleString("fr-FR")} FCFA
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-right space-x-2">
-                          <button
-                            onClick={() => {
-                              setSelectedStudentForStatus(st);
-                              setNewStatusValue(st.status);
-                            }}
-                            className="text-xs font-bold text-[var(--color-fc-primary)] hover:underline"
-                          >
-                            Changer statut
-                          </button>
+                        <td className="py-3 px-4 text-right">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void openStudentDetail(st, "voir")}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[var(--color-fc-deep)] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[var(--color-fc-primary)] transition-colors"
+                            >
+                              <Eye className="h-3.5 w-3.5" /> VOIR
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void openStudentDetail(st, "historique")}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-fc-primary)]/30 bg-[var(--color-fc-surface)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--color-fc-primary)] hover:bg-blue-100 transition-colors"
+                            >
+                              <History className="h-3.5 w-3.5" /> HISTORIQUE
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyStudentActionId === st.id}
+                              onClick={() => void handleToggleProfileVisible(st)}
+                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-50 ${
+                                st.profileVisible
+                                  ? "bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100"
+                                  : "bg-emerald-600 text-white hover:bg-emerald-700"
+                              }`}
+                            >
+                              {st.profileVisible ? "DÉSACTIVER PROFIL" : "ACTIVER PROFIL"}
+                            </button>
+                            <span
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1"
+                              title="Évaluer l'étudiant (1 à 5 étoiles)"
+                            >
+                              <span className="text-[10px] font-black uppercase text-amber-700">Évaluer</span>
+                              <StarRatingInput
+                                value={clampStarRating(st.starRating ?? 1)}
+                                busy={busyStudentActionId === st.id}
+                                onRate={(r) => void handleRateStudent(st, r)}
+                              />
+                            </span>
+                            <button
+                              onClick={() => {
+                                setSelectedStudentForStatus(st);
+                                setNewStatusValue(st.status);
+                              }}
+                              className="text-xs font-bold text-[var(--color-fc-primary)] hover:underline"
+                            >
+                              Changer statut
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -2447,8 +2645,13 @@ export function AdminPortal({
                     </span>
                   </div>
 
+                  {f.imageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={f.imageUrl} alt={`Couverture ${f.title}`} className="h-32 w-full rounded-xl object-cover border border-[var(--color-fc-gray-light)]" />
+                  )}
+
                   <h3 className="text-base font-bold text-[var(--color-fc-black)] leading-snug">{f.title}</h3>
-                  <div className="text-xs text-[var(--color-fc-gray-mid)]">â±ï¸ {f.duration} — {f.mode || "Présentiel & Hybride"}</div>
+                  <div className="flex items-center gap-1 text-xs text-[var(--color-fc-gray-mid)]"><Clock className="h-3.5 w-3.5 shrink-0" />{f.duration} — {f.mode || "Présentiel & Hybride"}</div>
 
                   <div className="pt-2 border-t border-[var(--color-fc-gray-light)] flex items-center justify-between">
                     <div>
@@ -2465,7 +2668,7 @@ export function AdminPortal({
                         href={`/formation/${f.slug}`}
                         className="text-xs font-bold text-[var(--color-fc-primary)] hover:underline"
                       >
-                        Voir page â†’
+                        Voir page →
                       </Link>
                       <button
                         onClick={() => openFormationEditor(f)}
@@ -2909,6 +3112,125 @@ export function AdminPortal({
                 Chaque profil administratif dispose de droits spécifiques pour garantir la sécurité et la traçabilité des opérations.
               </p>
 
+              {/* Comptes du personnel : création réservée à l'administrateur principal */}
+              <div className="space-y-4 rounded-2xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)]/60 p-5">
+                <div>
+                  <h3 className="text-sm font-black text-[var(--color-fc-black)]">Comptes du personnel</h3>
+                  <p className="mt-1 text-xs leading-5 text-[var(--color-fc-gray-mid)]">
+                    L&apos;administrateur principal peut créer un identifiant dédié pour son assistant
+                    (Agent Administratif) ou un autre membre du personnel. La personne se connecte
+                    ensuite sur cette console avec son email et son mot de passe personnels.
+                  </p>
+                </div>
+
+                {!isSuperAdmin ? (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-800">
+                    Seul l&apos;administrateur principal peut créer, modifier ou supprimer des comptes du personnel.
+                  </p>
+                ) : (
+                  <>
+                    <form onSubmit={handleCreateStaffAccount} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 text-xs">
+                      <div>
+                        <label className="mb-1 block font-bold text-[var(--color-fc-black)]">Nom complet *</label>
+                        <input type="text" required value={staffForm.name} onChange={(e) => setStaffForm((p) => ({ ...p, name: e.target.value }))} placeholder="Ex : Aïcha Bello" className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-white p-2.5" />
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-bold text-[var(--color-fc-black)]">Email (identifiant de connexion) *</label>
+                        <input type="email" required value={staffForm.email} onChange={(e) => setStaffForm((p) => ({ ...p, email: e.target.value }))} placeholder="agent@futurcraft.bj" className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-white p-2.5" />
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-bold text-[var(--color-fc-black)]">Téléphone</label>
+                        <input type="tel" value={staffForm.phone} onChange={(e) => setStaffForm((p) => ({ ...p, phone: e.target.value }))} placeholder="+229 …" className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-white p-2.5" />
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-bold text-[var(--color-fc-black)]">Rôle *</label>
+                        <select value={staffForm.role} onChange={(e) => setStaffForm((p) => ({ ...p, role: e.target.value }))} className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-white p-2.5">
+                          <option value="agent">Agent Administratif</option>
+                          <option value="financier">Caissier / Financier</option>
+                          <option value="admin">Administrateur</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1 block font-bold text-[var(--color-fc-black)]">Mot de passe initial * (8 min.)</label>
+                        <input type="password" required minLength={8} value={staffForm.password} onChange={(e) => setStaffForm((p) => ({ ...p, password: e.target.value }))} placeholder="••••••••" className="w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-white p-2.5" />
+                      </div>
+                      <div className="flex items-end">
+                        <button type="submit" disabled={staffBusy} className="w-full rounded-xl bg-[var(--color-fc-deep)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)] disabled:opacity-50 sm:w-auto">
+                          {staffBusy ? "Création..." : "Créer le compte"}
+                        </button>
+                      </div>
+                    </form>
+
+                    {staffAccountsLoaded && staffAccounts.length === 0 && (
+                      <p className="text-xs italic text-[var(--color-fc-gray-mid)]">Aucun compte personnel créé pour le moment — seul l&apos;administrateur principal a accès à la console.</p>
+                    )}
+                    {staffAccounts.length > 0 && (
+                      <div className="overflow-x-auto rounded-xl border border-[var(--color-fc-gray-light)] bg-white">
+                        <table className="w-full text-left text-xs">
+                          <thead className="border-b border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] text-[10px] font-bold uppercase tracking-wider text-[var(--color-fc-gray-mid)]">
+                            <tr>
+                              <th className="px-4 py-2.5">Personne</th>
+                              <th className="px-4 py-2.5">Rôle</th>
+                              <th className="px-4 py-2.5">Statut</th>
+                              <th className="px-4 py-2.5 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--color-fc-gray-light)]">
+                            {staffAccounts.map((a) => (
+                              <tr key={a.id} className="hover:bg-[var(--color-fc-bg)]/60">
+                                <td className="px-4 py-2.5">
+                                  <strong className="block text-[var(--color-fc-black)]">{a.name}</strong>
+                                  <span className="text-[11px] text-[var(--color-fc-gray-mid)]">{a.email}{a.phone ? ` — ${a.phone}` : ""}</span>
+                                </td>
+                                <td className="px-4 py-2.5 font-semibold text-[var(--color-fc-black)]">
+                                  {a.role === "agent" ? "Agent Administratif" : a.role === "financier" ? "Caissier / Financier" : a.role === "admin" ? "Administrateur" : a.role}
+                                </td>
+                                <td className="px-4 py-2.5">
+                                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${a.isActive ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
+                                    {a.isActive ? "Actif" : "Désactivé"}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap space-x-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={staffBusy}
+                                    onClick={() => void handleStaffPatch(a.id, { isActive: !a.isActive }, a.isActive ? "Compte désactivé : la personne ne peut plus se connecter." : "Compte réactivé.")}
+                                    className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold disabled:opacity-50 ${a.isActive ? "bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100" : "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"}`}
+                                  >
+                                    {a.isActive ? "Désactiver" : "Réactiver"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={staffBusy}
+                                    onClick={() => {
+                                      const next = window.prompt(`Nouveau mot de passe pour ${a.name} (8 caractères minimum) :`);
+                                      if (next === null) return;
+                                      if (next.length < 8) { alert("Mot de passe trop court (8 caractères minimum)."); return; }
+                                      void handleStaffPatch(a.id, { password: next }, "Mot de passe réinitialisé.");
+                                    }}
+                                    className="rounded-lg bg-[var(--color-fc-bg)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--color-fc-black)] border border-[var(--color-fc-gray-light)] hover:border-[var(--color-fc-primary)]/40 disabled:opacity-50"
+                                  >
+                                    Réinitialiser le mot de passe
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={staffBusy}
+                                    onClick={() => void handleDeleteStaffAccount(a)}
+                                    className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100 disabled:opacity-50"
+                                  >
+                                    Supprimer
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
                 <div className="space-y-3 rounded-2xl border border-[var(--color-fc-primary)]/15 bg-[var(--color-fc-primary)]/5 p-5">
                   <div className="flex items-center gap-2">
@@ -2968,6 +3290,208 @@ export function AdminPortal({
           </div>
         )}
       </div>
+
+      {/* MODAL: FICHE ÉTUDIANT (VOIR) & HISTORIQUE DES PAIEMENTS */}
+      {(studentDetailLoading || studentDetail) && (
+        <div className="fixed inset-0 z-50 bg-[var(--color-fc-deep)]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="mobile-sheet max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white p-6 sm:p-8 space-y-5 animate-in zoom-in-95 duration-200 safe-bottom">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-base font-bold text-[var(--color-fc-black)] flex items-center gap-2">
+                {studentDetailMode === "historique" ? <History className="w-4 h-4 text-[var(--color-fc-primary)]" /> : <Eye className="w-4 h-4 text-[var(--color-fc-primary)]" />}
+                <span>{studentDetailMode === "historique" ? "Historique des paiements" : "Fiche de l'étudiant"}</span>
+              </h3>
+              <button type="button" onClick={() => { setStudentDetail(null); setStudentDetailLoading(false); }} aria-label="Fermer" className="text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)] font-bold">
+                ✕
+              </button>
+            </div>
+
+            {studentDetailLoading || !studentDetail ? (
+              <p className="py-10 text-center text-sm text-[var(--color-fc-gray-mid)]">Chargement de la fiche…</p>
+            ) : (
+              <>
+                {(() => {
+                  const st = studentDetail.student || {};
+                  const formation = studentDetail.formation || {};
+                  const listVal = (v: unknown) =>
+                    Array.isArray(v) ? v.join(", ") : v === null || v === undefined || v === "" ? "—" : String(v);
+                  const rows: Array<[string, unknown]> = [
+                    ["Matricule", st.studentNumber],
+                    ["Nom complet", `${st.firstName || ""} ${st.lastName || ""}`.trim()],
+                    ["Genre", st.gender],
+                    ["Date de naissance", st.birthDate],
+                    ["Lieu de naissance", st.birthPlace],
+                    ["Nationalité", st.nationality],
+                    ["Pays de résidence", st.residenceCountry],
+                    ["Ville", st.city],
+                    ["Adresse", st.address],
+                    ["Téléphone", st.phone],
+                    ["WhatsApp", st.whatsapp],
+                    ["Email", st.email],
+                    ["Statut", st.status],
+                    ["Formation", formation.title || st.customFormation],
+                    ["Promotion", studentDetail.promotion?.name],
+                    ["Date de rentrée souhaitée", st.formationStartDate],
+                    ["Profil candidat", st.candidateStatus === "ancien" ? `Ancien étudiant (${st.previousYear || "année non précisée"})${st.previousStudentNumber ? ` — ancien matricule : ${st.previousStudentNumber}` : ""}` : "Nouveau candidat"],
+                    ["Niveau d'études", st.studyLevel],
+                    ["Diplôme précédent", st.previousDiploma],
+                    ["Établissement précédent", st.previousSchool],
+                    ["Filière précédente", st.studyField],
+                    ["Expérience précédente", st.previousExperience],
+                    ["Tuteur / parent", st.guardianName],
+                    ["Lien du tuteur", st.guardianRelation],
+                    ["Téléphone du tuteur", st.guardianPhone],
+                    ["Email du tuteur", st.guardianEmail],
+                    ["Statut professionnel", st.professionalStatus],
+                    ["Visible sur la page Entreprises", st.profileVisible ? "Oui (profil activé)" : "Non (en attente d'activation admin)"],
+                    ["Bourse déclarée", st.isScholarshipCandidate ? `Oui — ${listVal(st.scholarshipType)} (${listVal(st.scholarshipStatus)})` : null],
+                    ["Date d'inscription", st.createdAt ? new Date(st.createdAt).toLocaleDateString("fr-FR") : null],
+                  ];
+                  const gallery: string[] = (() => {
+                    try {
+                      const p = st.galleryImages ? JSON.parse(st.galleryImages) : [];
+                      return Array.isArray(p) ? p.map(String).filter(Boolean) : [];
+                    } catch { return []; }
+                  })();
+                  const paymentsAsc = [...(studentDetail.payments || [])].sort(
+                    (a: any, b: any) => new Date(a.createdAt || a.paidAt).getTime() - new Date(b.createdAt || b.paidAt).getTime()
+                  );
+                  const paidValide = paymentsAsc.filter((p: any) => p.status !== "annule" && p.status !== "rejete").reduce((acc: number, p: any) => acc + Number(p.amount || 0), 0);
+                  const totalAmount = Number(st.totalAmount || 0);
+                  const remaining = Math.max(0, totalAmount - paidValide);
+                  let cumSel = 0;
+                  return (
+                    <div className="space-y-5">
+                      {/* En-tête identité */}
+                      <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-[var(--color-fc-bg)] border border-[var(--color-fc-gray-light)] p-4">
+                        {st.avatarUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={st.avatarUrl} alt={st.firstName} className="h-16 w-16 rounded-full object-cover border-2 border-white" />
+                        ) : (
+                          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white border border-[var(--color-fc-gray-light)] font-display text-xl font-extrabold text-[var(--color-fc-primary)]">
+                            {String(st.firstName || "?").charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-[200px] flex-1">
+                          <p className="text-sm font-black text-[var(--color-fc-black)]">{st.firstName} {st.lastName}</p>
+                          <p className="text-[11px] font-mono text-[var(--color-fc-gray-mid)]">{st.studentNumber} — {formation.title || st.customFormation || "Formation"}</p>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span className="text-[10px] font-black uppercase text-amber-700">Évaluer</span>
+                            <StarRatingInput
+                              value={clampStarRating(st.starRating ?? 1)}
+                              busy={busyStudentActionId === st.id}
+                              onRate={(r) => void handleRateStudent({ id: st.id } as StudentItem, r)}
+                            />
+                            <span className="text-[11px] font-bold text-[var(--color-fc-gray-mid)]">{clampStarRating(st.starRating ?? 1)}/5 étoile(s)</span>
+                          </div>
+                        </div>
+                        {st.cvUrl && (
+                          <a href={st.cvUrl} target="_blank" rel="noreferrer" className="rounded-lg border border-[var(--color-fc-gray-light)] bg-white px-3 py-1.5 text-[11px] font-bold text-[var(--color-fc-primary)] hover:border-[var(--color-fc-primary)]/40">
+                            Voir le CV (PDF)
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busyStudentActionId === st.id}
+                          onClick={() => void handleToggleProfileVisible({ id: st.id, profileVisible: Boolean(st.profileVisible), status: st.status } as StudentItem)}
+                          className={`rounded-lg px-3 py-1.5 text-[11px] font-bold disabled:opacity-50 ${st.profileVisible ? "bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100" : "bg-emerald-600 text-white hover:bg-emerald-700"}`}
+                        >
+                          {st.profileVisible ? "DÉSACTIVER PROFIL" : "ACTIVER PROFIL"}
+                        </button>
+                      </div>
+
+                      {studentDetailMode === "voir" ? (
+                        <>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                            {rows.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([label, value]) => (
+                              <div key={label} className="flex items-baseline justify-between gap-3 border-b border-[var(--color-fc-gray-light)]/60 py-1.5">
+                                <span className="font-bold text-[var(--color-fc-gray-mid)]">{label}</span>
+                                <span className="text-right font-semibold text-[var(--color-fc-black)] break-all">{listVal(value)}</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          {(gallery.length > 0 || st.practiceVideoUrl) && (
+                            <div className="space-y-3">
+                              <h4 className="text-xs font-black uppercase tracking-wider text-[var(--color-fc-gray-mid)]">À l&apos;œuvre (portfolio)</h4>
+                              {gallery.length > 0 && (
+                                <div className="grid grid-cols-3 gap-2">
+                                  {gallery.map((url, i) => (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img key={i} src={url} alt={`Pratique (${i + 1})`} className="aspect-[4/3] w-full rounded-xl object-cover border border-[var(--color-fc-gray-light)]" />
+                                  ))}
+                                </div>
+                              )}
+                              {st.practiceVideoUrl && (
+                                <video src={st.practiceVideoUrl} controls playsInline preload="metadata" className="max-h-64 w-full rounded-xl border border-[var(--color-fc-gray-light)] bg-black" />
+                              )}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <div className="grid grid-cols-3 gap-3 text-center">
+                            <div className="rounded-xl bg-[var(--color-fc-bg)] border border-[var(--color-fc-gray-light)] p-3">
+                              <span className="block text-[10px] font-bold uppercase text-[var(--color-fc-gray-mid)]">Total à payer</span>
+                              <strong className="text-sm font-black text-[var(--color-fc-black)]">{totalAmount.toLocaleString("fr-FR")} FCFA</strong>
+                            </div>
+                            <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+                              <span className="block text-[10px] font-bold uppercase text-emerald-700">Total payé</span>
+                              <strong className="text-sm font-black text-emerald-700">{paidValide.toLocaleString("fr-FR")} FCFA</strong>
+                            </div>
+                            <div className="rounded-xl bg-rose-50 border border-rose-200 p-3">
+                              <span className="block text-[10px] font-bold uppercase text-rose-700">Reste à payer</span>
+                              <strong className="text-sm font-black text-rose-700">{remaining.toLocaleString("fr-FR")} FCFA</strong>
+                            </div>
+                          </div>
+
+                          {paymentsAsc.length === 0 ? (
+                            <p className="py-6 text-center text-xs text-[var(--color-fc-gray-mid)]">Aucun versement enregistré pour cet étudiant.</p>
+                          ) : (
+                            <div className="overflow-x-auto rounded-xl border border-[var(--color-fc-gray-light)]">
+                              <table className="w-full text-left text-xs">
+                                <thead className="bg-[var(--color-fc-bg)] border-b border-[var(--color-fc-gray-light)] text-[var(--color-fc-gray-mid)] font-bold uppercase tracking-wider text-[10px]">
+                                  <tr>
+                                    <th className="px-3 py-2">N°</th>
+                                    <th className="px-3 py-2">Date</th>
+                                    <th className="px-3 py-2">Reçu</th>
+                                    <th className="px-3 py-2">Moyen / Réf.</th>
+                                    <th className="px-3 py-2 text-right">Montant</th>
+                                    <th className="px-3 py-2 text-right">Cumul payé</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[var(--color-fc-gray-light)]">
+                                  {paymentsAsc.map((p: any, i: number) => {
+                                    const cancelled = p.status === "annule" || p.status === "rejete";
+                                    if (!cancelled) cumSel += Number(p.amount || 0);
+                                    return (
+                                      <tr key={p.id} className={cancelled ? "bg-rose-50/50 text-rose-500" : ""}>
+                                        <td className="px-3 py-2 font-mono">{i + 1}</td>
+                                        <td className="px-3 py-2 whitespace-nowrap">{p.paidAt || (p.createdAt ? new Date(p.createdAt).toLocaleDateString("fr-FR") : "—")}</td>
+                                        <td className="px-3 py-2 font-mono font-bold">{p.receiptNumber}{cancelled ? " (annulé)" : ""}</td>
+                                        <td className="px-3 py-2">{p.paymentMethod}<span className="block font-mono text-[10px] text-[var(--color-fc-gray-mid)]">{p.transactionRef || ""}</span></td>
+                                        <td className={`px-3 py-2 text-right font-extrabold ${cancelled ? "line-through" : "text-emerald-600"}`}>{Number(p.amount || 0).toLocaleString("fr-FR")} FCFA</td>
+                                        <td className="px-3 py-2 text-right font-semibold">{cancelled ? "—" : `${cumSel.toLocaleString("fr-FR")} FCFA`}</td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                          <p className="text-[11px] leading-5 text-[var(--color-fc-gray-mid)]">
+                            Solde restant : <strong className="text-rose-600">{remaining.toLocaleString("fr-FR")} FCFA</strong> sur un total de{" "}
+                            <strong className="text-[var(--color-fc-black)]">{totalAmount.toLocaleString("fr-FR")} FCFA</strong> ({paidValide.toLocaleString("fr-FR")} FCFA encaissés en {paymentsAsc.filter((p: any) => p.status !== "annule" && p.status !== "rejete").length} versement(s) valide(s)).
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* MODAL: TRANSFÉRER UN PAIEMENT VERS UN AUTRE ÉTUDIANT */}
       {transferTarget && (
@@ -3481,6 +4005,44 @@ export function AdminPortal({
                   onChange={(e) => setFormationForm((p) => ({ ...p, campus: e.target.value }))}
                   className="w-full p-2 rounded-xl border border-[var(--color-fc-gray-light)]"
                 />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block font-bold text-[var(--color-fc-black)]">Photo de couverture de la filière</label>
+                {formationForm.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={formationForm.imageUrl} alt="Couverture de la formation" className="h-36 w-full rounded-xl border border-[var(--color-fc-gray-light)] object-cover" />
+                ) : (
+                  <div className="flex h-36 w-full items-center justify-center rounded-xl border border-dashed border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] text-[var(--color-fc-gray-mid)]">
+                    Aucune photo de couverture
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="block">
+                    <span className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--color-fc-surface)] px-3 py-2 text-[11px] font-bold text-[var(--color-fc-primary)] hover:bg-blue-100">
+                      <Camera className="h-3.5 w-3.5" />
+                      {formationImageBusy ? "Téléversement..." : "Téléverser une photo"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif"
+                      className="hidden"
+                      disabled={formationImageBusy}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void handleFormationImageUpload(f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="…ou URL de l'image (https://…)"
+                    value={formationForm.imageUrl}
+                    onChange={(e) => setFormationForm((p) => ({ ...p, imageUrl: e.target.value }))}
+                    className="min-w-[200px] flex-1 p-2 rounded-xl border border-[var(--color-fc-gray-light)] font-mono text-[11px]"
+                  />
+                </div>
               </div>
 
               <div className="flex items-center gap-6 pt-1">

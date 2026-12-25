@@ -11,8 +11,11 @@ import {
   Clock,
   ArrowRight,
   Handshake,
+  X,
+  Download,
 } from "lucide-react";
 import Image from "next/image";
+import { StarRating } from "@/components/StarRating";
 
 interface OfferItem {
   id: number;
@@ -39,6 +42,9 @@ interface TalentItem {
   promotion?: string;
   photoUrl?: string;
   cvUrl?: string;
+  starRating?: number;
+  galleryImages?: string[];
+  practiceVideoUrl?: string;
   projects?: { id: number; title: string; tagline: string; coverImage: string }[];
 }
 
@@ -50,6 +56,7 @@ export function CompanyPortal({
   initialTalents?: TalentItem[];
 }) {
   const [activeTab, setActiveTab] = useState<"recruter" | "publier" | "partenariat">("recruter");
+  const [selectedTalent, setSelectedTalent] = useState<TalentItem | null>(null);
   const [skillSearch, setSkillSearch] = useState("");
   const [offers, setOffers] = useState<OfferItem[]>(initialOffers);
   const [talents, setTalents] = useState<TalentItem[]>(initialTalents);
@@ -220,7 +227,7 @@ export function CompanyPortal({
                 <Building className="w-8 h-8 text-[var(--color-fc-gray-mid)]/35 mx-auto" />
                 <p className="text-sm font-bold text-[var(--color-fc-black)]">Aucun profil disponible pour le moment</p>
                 <p className="text-xs text-[var(--color-fc-gray-mid)] max-w-md mx-auto">
-                  Notre vivier de talents se constitue au fil des validations de dossiers. Revenez bientôt : chaque étudiant validé apparaîtra automatiquement ici.
+                  Notre vivier de talents se constitue au fil des validations de dossiers. Revenez bientôt : chaque profil activé par l&apos;administration apparaîtra ici.
                 </p>
               </div>
             ) : (
@@ -249,27 +256,41 @@ export function CompanyPortal({
                     )}
                     <h3 className="text-lg font-bold text-[var(--color-fc-black)]">{t.name}</h3>
                     <p className="text-xs text-[var(--color-fc-primary)] font-semibold">{t.formation}</p>
+                    <StarRating value={t.starRating ?? 1} />
                     </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {t.status}
-                  </span>
+                  <div className="flex flex-col items-end gap-2">
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {t.status}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTalent(t)}
+                      className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-[var(--color-fc-deep)] hover:bg-[var(--color-fc-primary)] transition-colors"
+                    >
+                      Voir le profil
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
                   <span className="text-[10px] uppercase font-bold text-[var(--color-fc-gray-mid)] block">
                     Compétences validées :
                   </span>
-                  <div className="flex flex-wrap gap-1">
-                    {t.skills.map((sk, i) => (
-                      <span
-                        key={i}
-                        className="px-2 py-0.5 rounded text-[11px] font-bold bg-[var(--color-fc-bg)] text-[var(--color-fc-black)]"
-                      >
-                        {sk}
-                      </span>
-                    ))}
-                  </div>
+                  {t.skills.length === 0 ? (
+                    <p className="text-[11px] italic text-[var(--color-fc-gray-mid)]">Aucun module validé pour le moment</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1">
+                      {t.skills.map((sk, i) => (
+                        <span
+                          key={i}
+                          className="px-2 py-0.5 rounded text-[11px] font-bold bg-[var(--color-fc-bg)] text-[var(--color-fc-black)]"
+                        >
+                          {sk}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {t.projects && t.projects.length > 0 && (
@@ -593,6 +614,129 @@ export function CompanyPortal({
                 </div>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* FICHE PROFIL COMPLÈTE (bouton « Voir le profil ») */}
+      {selectedTalent && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
+          <div className="mobile-sheet max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white p-6 sm:p-8 space-y-5 animate-in zoom-in-95 duration-200 safe-bottom">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-4">
+                {selectedTalent.photoUrl ? (
+                  <Image
+                    src={selectedTalent.photoUrl}
+                    alt={`Photo de ${selectedTalent.name}`}
+                    width={72}
+                    height={72}
+                    unoptimized
+                    className="h-[72px] w-[72px] rounded-full object-cover border-2 border-blue-100"
+                  />
+                ) : (
+                  <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-[var(--color-fc-bg)] border-2 border-[var(--color-fc-gray-light)] font-display text-2xl font-extrabold text-[var(--color-fc-primary)]">
+                    {selectedTalent.name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  {selectedTalent.matricule && (
+                    <span className="block font-mono text-[11px] font-bold text-[var(--color-fc-gray-mid)]">{selectedTalent.matricule}</span>
+                  )}
+                  <h3 className="text-xl font-black text-[var(--color-fc-black)]">{selectedTalent.name}</h3>
+                  <p className="text-sm font-semibold text-[var(--color-fc-primary)]">{selectedTalent.formation}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <StarRating value={selectedTalent.starRating ?? 1} className="h-5 w-5" />
+                    <span className="text-[11px] font-bold text-[var(--color-fc-gray-mid)]">
+                      {selectedTalent.starRating ?? 1} étoile(s) sur 5
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTalent(null)}
+                aria-label="Fermer la fiche profil"
+                className="rounded-lg border border-[var(--color-fc-gray-light)] p-2 text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 font-bold text-emerald-700 border border-emerald-200">
+                {selectedTalent.status}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-fc-bg)] px-2.5 py-1 font-semibold text-[var(--color-fc-gray-mid)] border border-[var(--color-fc-gray-light)]">
+                <MapPin className="h-3.5 w-3.5" /> {selectedTalent.campus}
+              </span>
+              {selectedTalent.cvUrl && (
+                <a
+                  href={selectedTalent.cvUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  download
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-fc-deep)] px-3 py-1.5 font-bold text-white hover:bg-[var(--color-fc-primary)]"
+                >
+                  <Download className="h-3.5 w-3.5" /> Télécharger le CV
+                </a>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-fc-gray-mid)]">Compétences validées</h4>
+              {selectedTalent.skills.length === 0 ? (
+                <p className="text-xs italic text-[var(--color-fc-gray-mid)]">Aucun module validé pour le moment.</p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedTalent.skills.map((sk, i) => (
+                    <span key={i} className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> {sk}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {(selectedTalent.galleryImages?.length ?? 0) > 0 && (
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-fc-gray-mid)]">À l&apos;œuvre — photos de pratique</h4>
+                <div className="grid grid-cols-3 gap-2">
+                  {selectedTalent.galleryImages!.map((url, i) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={i} src={url} alt={`Pratique de ${selectedTalent.name} (${i + 1})`} className="aspect-[4/3] w-full rounded-xl object-cover border border-[var(--color-fc-gray-light)]" />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {selectedTalent.practiceVideoUrl && (
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-fc-gray-mid)]">À l&apos;œuvre — vidéo de pratique</h4>
+                <video src={selectedTalent.practiceVideoUrl} controls playsInline preload="metadata" className="w-full max-h-80 rounded-xl border border-[var(--color-fc-gray-light)] bg-black" />
+              </div>
+            )}
+
+            {selectedTalent.projects && selectedTalent.projects.length > 0 && (
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-fc-gray-mid)]">Projets publiés</h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedTalent.projects.map((p) => (
+                    <a key={p.id} href="/projets-etudiants" className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-fc-bg)] border border-[var(--color-fc-gray-light)] px-2 py-1 text-[11px] font-bold text-[var(--color-fc-black)] hover:border-[var(--color-fc-primary)]/40">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.coverImage} alt="" className="h-5 w-7 rounded object-cover" />
+                      {p.title}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <a
+              href="mailto:contact@futurcraftinstitut.com?subject=Demande de mise en relation profil FuturCraft"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-fc-deep)] py-3 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)]"
+            >
+              Demander une mise en relation <ArrowRight className="h-3.5 w-3.5" />
+            </a>
           </div>
         </div>
       )}

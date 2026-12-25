@@ -73,24 +73,46 @@ export async function PATCH(
       ...(body.formationStartDate !== undefined && { formationStartDate: body.formationStartDate ? String(body.formationStartDate).trim() : null }),
     };
 
-    // If profileVisible is explicitly passed
+    // Star rating (1-5) awarded by the admin.
+    if (body.starRating !== undefined) {
+      const rating = Number(body.starRating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        return NextResponse.json({ error: "La note doit être un entier entre 1 et 5 étoiles" }, { status: 400 });
+      }
+      patch.starRating = rating;
+    }
+
+    // Entreprise-page visibility is toggled MANUALLY by the admin
+    // (« Activer profil » / « Désactiver profil ») — never automatically
+    // on validation or status change.
     if (body.profileVisible !== undefined) {
       patch.profileVisible = Boolean(body.profileVisible);
       if (patch.profileVisible) {
-        patch.validatedBy = getAdminName();
-        patch.validatedAt = new Date();
+        const [current] = await db
+          .select({ status: students.status })
+          .from(students)
+          .where(eq(students.id, Number(id)))
+          .limit(1);
+        const effectiveStatus = String(patch.status || body.status || current?.status || "");
+        if (!["inscrit", "actif", "termine", "alumni"].includes(effectiveStatus)) {
+          return NextResponse.json(
+            { error: "Seul un étudiant validé (inscrit, actif, terminé ou alumni) peut être activé sur la page Entreprises" },
+            { status: 400 }
+          );
+        }
+        if (!patch.validatedBy) patch.validatedBy = getAdminName();
+        if (!patch.validatedAt) patch.validatedAt = new Date();
       }
     } else if (body.status) {
-      // Keep Entreprise-page visibility in sync with status if profileVisible is not explicitly toggled
-      const visibleStatuses = ["inscrit", "actif", "termine", "alumni"];
-      patch.profileVisible = visibleStatuses.includes(body.status);
-      if (visibleStatuses.includes(body.status) && !patch.validatedBy) {
+      const validatedStatuses = ["inscrit", "actif", "termine", "alumni"];
+      if (validatedStatuses.includes(body.status)) {
         patch.validatedBy = getAdminName();
         patch.validatedAt = new Date();
       }
-      if (body.status === "rejete" || body.status === "preinscrit") {
+      if (body.status === "rejete" || body.status === "preinscrit" || body.status === "suspendu") {
         patch.profileVisible = false;
       }
+      // sinon : profileVisible inchangé (activation manuelle uniquement)
     }
 
     const [updated] = await db

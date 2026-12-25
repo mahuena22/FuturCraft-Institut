@@ -9,6 +9,8 @@ import { deleteUpload, storeUpload, validateUploadFile } from "@/lib/uploads";
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 const MAX_CV_BYTES = 15 * 1024 * 1024;
 const MAX_PROJECT_IMAGE_BYTES = 12 * 1024 * 1024;
+const MAX_GALLERY_PHOTOS = 3;
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   const studentId = await getStudentSession();
@@ -23,8 +25,8 @@ export async function POST(req: NextRequest) {
     }
 
     const formData = await req.formData();
-    const kind = String(formData.get("kind") || "avatar"); // 'avatar' | 'cv' | 'project'
-    if (!["avatar", "cv", "project"].includes(kind)) {
+    const kind = String(formData.get("kind") || "avatar"); // 'avatar' | 'cv' | 'project' | 'gallery' | 'video'
+    if (!["avatar", "cv", "project", "gallery", "video"].includes(kind)) {
       return NextResponse.json({ error: "Type de fichier inconnu" }, { status: 400 });
     }
     const file = formData.get("file");
@@ -38,6 +40,45 @@ export async function POST(req: NextRequest) {
       if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
       const safeKey = existing.studentNumber.replace(/[^a-zA-Z0-9-]/g, "").toLowerCase();
       const publicUrl = await storeUpload(file, "projects", `${safeKey}-media`);
+      return NextResponse.json({ success: true, url: publicUrl });
+    }
+
+    // Portfolio gallery photo: appended to galleryImages (max 3).
+    if (kind === "gallery") {
+      if (!(file instanceof File)) {
+        return NextResponse.json({ error: "Aucune photo sélectionnée" }, { status: 400 });
+      }
+      let current: string[] = [];
+      try {
+        const parsed = existing.galleryImages ? JSON.parse(existing.galleryImages) : [];
+        if (Array.isArray(parsed)) current = parsed.map(String).filter(Boolean);
+      } catch {
+        current = [];
+      }
+      if (current.length >= MAX_GALLERY_PHOTOS) {
+        return NextResponse.json({ error: `Maximum ${MAX_GALLERY_PHOTOS} photos « à l'œuvre » : supprimez-en une avant d'en ajouter.` }, { status: 400 });
+      }
+      const validationError = validateUploadFile(file, "gallery", MAX_PROJECT_IMAGE_BYTES);
+      if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
+      const safeKey = existing.studentNumber.replace(/[^a-zA-Z0-9-]/g, "").toLowerCase();
+      const publicUrl = await storeUpload(file, "students", `${safeKey}-gallery`);
+      const next = [...current, publicUrl];
+      await db.update(students).set({ galleryImages: JSON.stringify(next) }).where(eq(students.id, studentId));
+      return NextResponse.json({ success: true, url: publicUrl, galleryImages: next });
+    }
+
+    // Practice video (« à l'œuvre »): one video, replaces the previous one.
+    if (kind === "video") {
+      if (!(file instanceof File)) {
+        return NextResponse.json({ error: "Aucune vidéo sélectionnée" }, { status: 400 });
+      }
+      const validationError = validateUploadFile(file, "video", MAX_VIDEO_BYTES);
+      if (validationError) return NextResponse.json({ error: validationError }, { status: 400 });
+      const safeKey = existing.studentNumber.replace(/[^a-zA-Z0-9-]/g, "").toLowerCase();
+      const previousUrl = existing.practiceVideoUrl;
+      const publicUrl = await storeUpload(file, "videos", `${safeKey}-practice`);
+      await db.update(students).set({ practiceVideoUrl: publicUrl }).where(eq(students.id, studentId));
+      await deleteUpload(previousUrl);
       return NextResponse.json({ success: true, url: publicUrl });
     }
 
