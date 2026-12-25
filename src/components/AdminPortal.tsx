@@ -196,6 +196,45 @@ interface AdmissionItem {
   createdAt: string;
 }
 
+const AUDIT_ACTION_META: Record<string, { label: string; badge: string }> = {
+  admin_login: { label: "Connexion admin", badge: "bg-slate-50 text-slate-700 border-slate-200" },
+  admin_login_failed: { label: "Échec de connexion admin", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  upload_file: { label: "Fichier téléversé", badge: "bg-violet-50 text-violet-700 border-violet-200" },
+  record_payment: { label: "Encaissement", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  cancel_payment: { label: "Annulation de paiement", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  transfer_payment: { label: "Transfert de paiement", badge: "bg-amber-50 text-amber-800 border-amber-200" },
+  confirm_payment_request: { label: "Confirmation paiement en ligne", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  reject_payment_request: { label: "Rejet paiement en ligne", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  validate_student: { label: "Validation dossier", badge: "bg-blue-50 text-blue-700 border-blue-200" },
+  reject_student: { label: "Refus de dossier", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  create_student: { label: "Création d'étudiant", badge: "bg-blue-50 text-blue-700 border-blue-200" },
+  update_student_profile: { label: "Modification de profil", badge: "bg-blue-50 text-blue-700 border-blue-200" },
+  delete_student: { label: "Suppression d'étudiant", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  validate_scholarship: { label: "Validation de bourse", badge: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+  apply_reduction: { label: "Réduction appliquée", badge: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+  refuse_scholarship: { label: "Refus de bourse", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  update_formation: { label: "Modification de formation", badge: "bg-violet-50 text-violet-700 border-violet-200" },
+  create_article: { label: "Article publié", badge: "bg-violet-50 text-violet-700 border-violet-200" },
+  update_article: { label: "Article modifié", badge: "bg-violet-50 text-violet-700 border-violet-200" },
+  delete_article: { label: "Article supprimé", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  create_project: { label: "Projet ajouté", badge: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+  update_project: { label: "Projet modifié", badge: "bg-cyan-50 text-cyan-700 border-cyan-200" },
+  delete_project: { label: "Projet supprimé", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  validate_project: { label: "Projet validé", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  reject_project: { label: "Projet refusé", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  approve_change_request: { label: "Demande de modification acceptée", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  reject_change_request: { label: "Demande de modification refusée", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+};
+
+function auditActionMeta(action: string) {
+  return (
+    AUDIT_ACTION_META[action] || {
+      label: action,
+      badge: "bg-slate-50 text-slate-700 border-slate-200",
+    }
+  );
+}
+
 export function AdminPortal({
   initialStats,
   initialStudents,
@@ -1942,8 +1981,13 @@ export function AdminPortal({
         {/* TAB AUDIT LOG */}
         {activeTab === "audit" && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-[var(--color-fc-black)]">Journal d&apos;audit</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-black text-[var(--color-fc-black)]">Historique des dernières actions</h2>
+                <p className="text-xs text-[var(--color-fc-gray-mid)]">
+                  Traçabilité complète : chaque action admin (encaissements, statuts, projets, contenus…) est journalisée ici.
+                </p>
+              </div>
               <button onClick={() => void loadAuditLogs()} className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)] hover:border-[var(--color-fc-primary)]/30">
                 <RefreshCw className="w-3.5 h-3.5" /> Actualiser
               </button>
@@ -1953,7 +1997,7 @@ export function AdminPortal({
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[var(--color-fc-deep)] text-white">
                     <tr>
-                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Date & heure</th>
                       <th className="px-4 py-3">Acteur</th>
                       <th className="px-4 py-3">Action</th>
                       <th className="px-4 py-3">Cible</th>
@@ -1962,16 +2006,29 @@ export function AdminPortal({
                   </thead>
                   <tbody className="divide-y divide-[var(--color-fc-gray-light)]">
                     {auditLogs.length === 0 ? (
-                      <tr><td colSpan={5} className="px-4 py-8 text-center text-[var(--color-fc-gray-mid)]">Aucun événement.</td></tr>
-                    ) : auditLogs.map((l: any) => (
-                      <tr key={l.id} className="hover:bg-[var(--color-fc-bg)]">
-                        <td className="px-4 py-2 whitespace-nowrap">{l.created_at ? new Date(l.created_at).toLocaleString("fr-FR") : "—"}</td>
-                        <td className="px-4 py-2">{l.actor}</td>
-                        <td className="px-4 py-2 font-semibold">{l.action}</td>
-                        <td className="px-4 py-2">{l.target_type ? `${l.target_type} #${l.target_id || ""}` : "—"}</td>
-                        <td className="px-4 py-2 max-w-xs truncate">{l.details || "—"}</td>
-                      </tr>
-                    ))}
+                      <tr><td colSpan={5} className="px-4 py-8 text-center text-[var(--color-fc-gray-mid)]">Aucun événement pour le moment.</td></tr>
+                    ) : auditLogs.map((l: any) => {
+                      const meta = auditActionMeta(l.action);
+                      return (
+                        <tr key={l.id} className="hover:bg-[var(--color-fc-bg)]">
+                          <td className="px-4 py-2 whitespace-nowrap text-[var(--color-fc-gray-mid)]">
+                            {l.created_at ? new Date(l.created_at).toLocaleString("fr-FR") : "—"}
+                          </td>
+                          <td className="px-4 py-2 font-semibold text-[var(--color-fc-black)]">{l.actor}</td>
+                          <td className="px-4 py-2">
+                            <span className={`inline-flex rounded-lg border px-2 py-0.5 text-[10px] font-bold ${meta.badge}`}>
+                              {meta.label}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2 text-[var(--color-fc-gray-mid)]">
+                            {l.target_type ? `${l.target_type} #${l.target_id || ""}` : "—"}
+                          </td>
+                          <td className="px-4 py-2 max-w-xs truncate text-[var(--color-fc-black)]" title={l.details || ""}>
+                            {l.details || "—"}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -2039,7 +2096,9 @@ export function AdminPortal({
                   <option value="rejete">Rejetés</option>
                   <option value="inscrit">Inscrits (validés)</option>
                   <option value="actif">Étudiants actifs</option>
+                  <option value="suspendu">Suspendus</option>
                   <option value="termine">Formation terminée</option>
+                  <option value="alumni">Alumni (diplômés)</option>
                 </select>
               </div>
 
@@ -2883,7 +2942,7 @@ export function AdminPortal({
                     <li>✓ Enregistrement des paiements physiques</li>
                     <li>✓ Génération immédiate des reçus certifiés</li>
                     <li>✓ Suivi des retards d&apos;échéances</li>
-                    <li>âœ— Modification des programmes de cours</li>
+                    <li>✗ Modification des programmes de cours</li>
                   </ul>
                 </div>
 
@@ -2901,7 +2960,7 @@ export function AdminPortal({
                     <li>✓ Enregistrement des candidats physiques</li>
                     <li>✓ Édition des attestations de scolarité</li>
                     <li>✓ Mise à jour des coordonnées des étudiants</li>
-                    <li>âœ— Modification des écritures comptables</li>
+                    <li>✗ Modification des écritures comptables</li>
                   </ul>
                 </div>
               </div>
@@ -3047,7 +3106,7 @@ export function AdminPortal({
                 onClick={() => setShowManualPaymentModal(false)}
                 className="text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-gray-mid)] font-bold"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -3128,7 +3187,7 @@ export function AdminPortal({
                 onClick={() => setShowNewStudentModal(false)}
                 className="text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-gray-mid)] font-bold"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -3331,7 +3390,7 @@ export function AdminPortal({
                 onClick={() => setEditingFormation(null)}
                 className="text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-gray-mid)] font-bold"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -3495,7 +3554,7 @@ export function AdminPortal({
                 onClick={() => setArticleModalOpen(false)}
                 className="text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-gray-mid)] font-bold"
               >
-                âœ•
+                ✕
               </button>
             </div>
 

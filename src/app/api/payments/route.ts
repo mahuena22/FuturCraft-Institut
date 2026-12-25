@@ -4,7 +4,8 @@ import { db } from "@/db";
 import { payments, students, formations } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { ensureDatabaseSeeded } from "@/db/ensure-seed";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, getAdminName } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 
 export async function GET() {
   const denied = await requireAuth();
@@ -69,6 +70,15 @@ export async function POST(req: NextRequest) {
       paymentMethod,
       recordedBy: typeof body.recordedBy === "string" ? body.recordedBy : undefined,
       notes: typeof body.notes === "string" ? body.notes : undefined,
+    });
+
+    void logAudit({
+      actor: getAdminName(),
+      action: "record_payment",
+      targetType: "payment",
+      targetId: result.payment.id,
+      details: `${result.payment.receiptNumber} — ${amount.toLocaleString("fr-FR")} FCFA — ${paymentMethod} — étudiant #${studentId}`,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
     });
 
     return NextResponse.json({

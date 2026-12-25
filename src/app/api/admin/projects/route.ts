@@ -3,9 +3,10 @@ import {
   createStudentProject,
   getAdminStudentProjects,
 } from "@/lib/data-service";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, getAdminName } from "@/lib/auth";
 import { validateProjectInput } from "@/lib/project-validation";
 import { revalidateProjectPages } from "@/lib/revalidate";
+import { logAudit } from "@/lib/audit";
 
 export async function GET() {
   const denied = await requireAuth();
@@ -37,6 +38,14 @@ export async function POST(req: NextRequest) {
       status: "publie",
     });
     revalidateProjectPages();
+    void logAudit({
+      actor: getAdminName(),
+      action: "create_project",
+      targetType: "project",
+      targetId: project.id,
+      details: `${parsed.value.title} — étudiant #${parsed.value.studentId}`,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+    });
     return NextResponse.json({ success: true, project }, { status: 201 });
   } catch (error: any) {
     console.error("POST /api/admin/projects error:", error);

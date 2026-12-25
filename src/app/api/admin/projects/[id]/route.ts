@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deleteStudentProject, updateStudentProject } from "@/lib/data-service";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, getAdminName } from "@/lib/auth";
 import { isManagedUploadUrl } from "@/lib/uploads";
 import { revalidateProjectPages } from "@/lib/revalidate";
+import { logAudit } from "@/lib/audit";
 
 function isValidHttpUrl(value: string) {
   try {
@@ -97,6 +98,14 @@ export async function PUT(
     const project = await updateStudentProject(projectId, patch);
     if (!project) return NextResponse.json({ error: "Projet introuvable" }, { status: 404 });
     revalidateProjectPages();
+    void logAudit({
+      actor: getAdminName(),
+      action: "update_project",
+      targetType: "project",
+      targetId: projectId,
+      details: project.title,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+    });
     return NextResponse.json({ success: true, project });
   } catch (error: any) {
     console.error("PUT /api/admin/projects/[id] error:", error);
@@ -108,7 +117,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const denied = await requireAuth();
@@ -124,6 +133,15 @@ export async function DELETE(
     if (!project) {
       return NextResponse.json({ error: "Projet introuvable" }, { status: 404 });
     }
+
+    void logAudit({
+      actor: getAdminName(),
+      action: "delete_project",
+      targetType: "project",
+      targetId: projectId,
+      details: `Projet #${projectId} supprimé`,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

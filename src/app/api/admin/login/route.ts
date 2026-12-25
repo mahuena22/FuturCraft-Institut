@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticate, SESSION_COOKIE_NAME, SESSION_MAX_AGE } from "@/lib/auth";
+import { authenticate, SESSION_COOKIE_NAME, SESSION_MAX_AGE, getAdminName } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import {
   recordAttempt,
   resetAttempts,
@@ -35,11 +36,26 @@ export async function POST(req: NextRequest) {
 
     if (!result.ok || !result.cookie) {
       await recordAttempt(key);
+      void logAudit({
+        actor: "Inconnu",
+        action: "admin_login_failed",
+        targetType: "session",
+        details: "Tentative de connexion admin échouée",
+        ip: getClientIp(req),
+      });
       return NextResponse.json({ error: "Mot de passe incorrect" }, { status: 401 });
     }
 
     // Succès → réinitialise la jauge pour cet identifiant
     await resetAttempts(key);
+
+    void logAudit({
+      actor: getAdminName(),
+      action: "admin_login",
+      targetType: "session",
+      details: "Connexion à la console d'administration",
+      ip: getClientIp(req),
+    });
 
     const res = NextResponse.json({ success: true });
     res.cookies.set(SESSION_COOKIE_NAME, result.cookie, {

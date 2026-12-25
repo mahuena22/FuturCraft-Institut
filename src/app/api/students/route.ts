@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllStudents, createStudentWithPlan } from "@/lib/data-service";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, getAdminName } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 
 function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -45,6 +46,16 @@ export async function POST(req: NextRequest) {
       formationId,
       promotionId: body.promotionId ? Number(body.promotionId) : undefined,
     });
+
+    void logAudit({
+      actor: getAdminName(),
+      action: "create_student",
+      targetType: "student",
+      targetId: student?.id,
+      details: `${firstName} ${lastName} (${student?.studentNumber || "matricule inconnu"})`,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+    });
+
     return NextResponse.json({ success: true, student }, { status: 201 });
   } catch (error: unknown) {
     console.error("POST /api/students error:", error);

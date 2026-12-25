@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, getAdminName } from "@/lib/auth";
 import { reviewStudentProject } from "@/lib/data-service";
 import { revalidateProjectPages } from "@/lib/revalidate";
+import { logAudit } from "@/lib/audit";
 
 export async function POST(
   req: NextRequest,
@@ -29,6 +30,14 @@ export async function POST(
     if (!project) return NextResponse.json({ error: "Projet introuvable" }, { status: 404 });
 
     revalidateProjectPages();
+    void logAudit({
+      actor: getAdminName(),
+      action: action === "approve" ? "validate_project" : "reject_project",
+      targetType: "project",
+      targetId: projectId,
+      details: `${project.title}${typeof body.note === "string" && body.note.trim() ? ` — ${body.note.trim()}` : ""}`,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+    });
     return NextResponse.json({
       success: true,
       project,
