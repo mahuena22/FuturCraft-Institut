@@ -40,6 +40,7 @@ import {
   Camera,
 } from "lucide-react";
 import { StarRatingInput, clampStarRating } from "@/components/StarRating";
+import { getProfileCompleteness } from "@/lib/profile-completeness";
 import { AdminLiveCharts } from "@/components/admin/AdminCharts";
 import {
   BOURSE_POUR_ELLES_PAYABLE,
@@ -80,6 +81,9 @@ interface StudentItem {
   profileVisible: boolean;
   validatedAt: Date | null;
   starRating?: number | null;
+  galleryImages?: string | null;
+  practiceVideoUrl?: string | null;
+  moduleProgress?: string | null;
 }
 
 interface PaymentItem {
@@ -233,7 +237,29 @@ const AUDIT_ACTION_META: Record<string, { label: string; badge: string }> = {
   create_staff_account: { label: "Compte personnel créé", badge: "bg-violet-50 text-violet-700 border-violet-200" },
   update_staff_account: { label: "Compte personnel modifié", badge: "bg-violet-50 text-violet-700 border-violet-200" },
   delete_staff_account: { label: "Compte personnel supprimé", badge: "bg-rose-50 text-rose-700 border-rose-200" },
+  notify_profile_incomplete: { label: "Relance profil incomplet", badge: "bg-amber-50 text-amber-800 border-amber-200" },
 };
+
+/** Badge « profil x/5 » : guide l'activation Entreprises et la campagne profils complets. */
+function ProfileCompletenessBadge({ student }: { student: StudentItem }) {
+  const comp = getProfileCompleteness(student);
+  const title = comp.isComplete
+    ? "Profil complet : prêt pour la page Entreprises"
+    : `Profil incomplet (${comp.percent}%) — manque : ${comp.missing.map((m) => m.label).join(", ")}`;
+  return (
+    <span
+      title={title}
+      className={`mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+        comp.isComplete
+          ? "bg-emerald-100 text-emerald-800"
+          : "bg-amber-100 text-amber-800"
+      }`}
+    >
+      Profil {comp.doneCount}/{comp.total}
+      {comp.isComplete ? " ✓ complet" : ` — ${comp.percent}%`}
+    </span>
+  );
+}
 
 function auditActionMeta(action: string) {
   return (
@@ -1251,6 +1277,25 @@ export function AdminPortal({
     }
   };
 
+  // ===== RELANCER un profil incomplet (notification dans l'espace étudiant) =====
+  const handleNotifyProfile = async (student: StudentItem) => {
+    setBusyStudentActionId(student.id);
+    try {
+      const res = await fetch("/api/admin/notify-profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentId: student.id }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Erreur lors de l'envoi de la relance");
+      alert(`Relance envoyée à ${student.firstName} ${student.lastName} (profil complété à ${d.percent}%). Il verra la notification dans son espace étudiant.`);
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors de l'envoi de la relance");
+    } finally {
+      setBusyStudentActionId(null);
+    }
+  };
+
   // ===== Comptes du personnel (créés par le super-admin : Agent Administratif…) =====
   interface StaffAccountItem { id: number; name: string; email: string; phone: string | null; role: string; isActive: boolean; createdAt: string }
   const [staffAccounts, setStaffAccounts] = useState<StaffAccountItem[]>([]);
@@ -2148,6 +2193,38 @@ export function AdminPortal({
                 <RefreshCw className="w-3.5 h-3.5" /> Actualiser
               </button>
             </div>
+            {/* Résumé de revue hebdomadaire (sur les événements chargés) */}
+            {(() => {
+              // Fenêtre des 7 derniers jours calculée depuis l'événement le plus récent
+              // (évite Date.now() pendant le rendu).
+              const latestTs = auditLogs.reduce((max: number, l: any) => {
+                const t = l.created_at ? new Date(l.created_at).getTime() : 0;
+                return Number.isFinite(t) && t > max ? t : max;
+              }, 0);
+              const weekAgo = latestTs - 7 * 24 * 60 * 60 * 1000;
+              const inWeek = auditLogs.filter((l: any) => l.created_at && new Date(l.created_at).getTime() >= weekAgo);
+              const count = (pred: (l: any) => boolean) => inWeek.filter(pred).length;
+              const cards = [
+                { label: "Actions (7 jours)", value: inWeek.length, cls: "text-[var(--color-fc-black)]" },
+                { label: "Connexions admin", value: count((l) => l.action === "admin_login"), cls: "text-emerald-700" },
+                { label: "Échecs de connexion", value: count((l) => l.action === "admin_login_failed"), cls: count((l) => l.action === "admin_login_failed") > 0 ? "text-rose-600" : "text-[var(--color-fc-black)]" },
+                { label: "Comptes personnel (créés/modifiés/supprimés)", value: count((l) => ["create_staff_account", "update_staff_account", "delete_staff_account"].includes(l.action)), cls: "text-violet-700" },
+                { label: "Relances profils incomplets", value: count((l) => l.action === "notify_profile_incomplete"), cls: "text-amber-700" },
+              ];
+              return (
+                <div>
+                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+                    {cards.map((c) => (
+                      <div key={c.label} className="rounded-2xl border border-[var(--color-fc-gray-light)] bg-white p-4">
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--color-fc-gray-mid)]">{c.label}</span>
+                        <span className={`mt-1 block text-2xl font-black ${c.cls}`}>{c.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-[var(--color-fc-gray-mid)]">Revue hebdomadaire : vérifiez surtout les échecs de connexion et les changements de comptes personnel. Calculé sur les {auditLogs.length} événement(s) chargé(s) (100 derniers).</p>
+                </div>
+              );
+            })()}
             <div className="rounded-2xl border border-[var(--color-fc-gray-light)] bg-white overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -2302,6 +2379,7 @@ export function AdminPortal({
                           {st.profileVisible && (
                             <span className="mt-0.5 block text-[10px] font-bold text-emerald-600">● Profil public actif (Entreprises)</span>
                           )}
+                          <ProfileCompletenessBadge student={st} />
                         </td>
                         <td className="py-3 px-4 text-[var(--color-fc-gray-mid)]">
                           <div>{st.phone}</div>
@@ -2361,6 +2439,17 @@ export function AdminPortal({
                             >
                               {st.profileVisible ? "DÉSACTIVER PROFIL" : "ACTIVER PROFIL"}
                             </button>
+                            {getProfileCompleteness(st).missing.length > 0 && (
+                              <button
+                                type="button"
+                                disabled={busyStudentActionId === st.id}
+                                onClick={() => void handleNotifyProfile(st)}
+                                title="Envoyer une notification invitant l'étudiant à compléter son profil"
+                                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100 transition-colors disabled:opacity-50"
+                              >
+                                <Bell className="h-3.5 w-3.5" /> RELANCER
+                              </button>
+                            )}
                             <span
                               className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1"
                               title="Évaluer l'étudiant (1 à 5 étoiles)"
@@ -3398,6 +3487,49 @@ export function AdminPortal({
                           {st.profileVisible ? "DÉSACTIVER PROFIL" : "ACTIVER PROFIL"}
                         </button>
                       </div>
+
+                      {studentDetailMode === "voir" && (() => {
+                        const comp = getProfileCompleteness(st);
+                        return (
+                          <div className="rounded-2xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)]/60 p-4 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <h4 className="text-xs font-black uppercase tracking-wider text-[var(--color-fc-gray-mid)]">
+                                Complétude du profil public — {comp.doneCount}/{comp.total} ({comp.percent}%)
+                              </h4>
+                              {!comp.isComplete && (
+                                <button
+                                  type="button"
+                                  disabled={busyStudentActionId === st.id}
+                                  onClick={() => void handleNotifyProfile({ id: st.id } as StudentItem)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+                                >
+                                  <Bell className="h-3.5 w-3.5" /> Relancer l&apos;étudiant
+                                </button>
+                              )}
+                            </div>
+                            <div className="h-2 overflow-hidden rounded-full bg-white border border-[var(--color-fc-gray-light)]">
+                              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${comp.percent}%` }} />
+                            </div>
+                            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                              {comp.checks.map((c) => (
+                                <li key={c.key} className="flex items-center gap-2">
+                                  {c.done ? (
+                                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                                  ) : (
+                                    <Clock className="h-4 w-4 shrink-0 text-amber-500" />
+                                  )}
+                                  <span className={c.done ? "font-semibold text-emerald-800" : "font-semibold text-[var(--color-fc-gray-mid)]"}>{c.label}</span>
+                                </li>
+                              ))}
+                            </ul>
+                            <p className="text-[11px] text-[var(--color-fc-gray-mid)]">
+                              {comp.isComplete
+                                ? "Profil complet : prêt à être activé sur la page Entreprises."
+                                : "Activez de préférence les profils complets ; relancez les étudiants incomplets pour accélérer la campagne profils complets."}
+                            </p>
+                          </div>
+                        );
+                      })()}
 
                       {studentDetailMode === "voir" ? (
                         <>

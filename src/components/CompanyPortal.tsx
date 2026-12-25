@@ -88,15 +88,51 @@ export function CompanyPortal({
   });
   const [partnerSuccess, setPartnerSuccess] = useState(false);
 
-  const filteredTalents = talents.filter((t) => {
-    if (!skillSearch.trim()) return true;
-    const q = skillSearch.toLowerCase();
-    return (
-      t.skills.some((s) => s.toLowerCase().includes(q)) ||
-      t.formation.toLowerCase().includes(q) ||
-      t.name.toLowerCase().includes(q)
-    );
-  });
+  // Filtres recruteur : formation, note minimale, disponibilité, tri.
+  const [formationFilter, setFormationFilter] = useState("all");
+  const [minStars, setMinStars] = useState(0);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<"default" | "rating" | "name">("default");
+
+  const availableFormations = [...new Set(talents.map((t) => t.formation))].sort((a, b) => a.localeCompare(b, "fr"));
+  const availableStatuses = [...new Set(talents.map((t) => t.status))].sort((a, b) => a.localeCompare(b, "fr"));
+  const hasActiveFilters = skillSearch.trim() !== "" || formationFilter !== "all" || minStars > 0 || statusFilter !== "all" || sortBy !== "default";
+
+  const filteredTalents = talents
+    .filter((t) => {
+      if (formationFilter !== "all" && t.formation !== formationFilter) return false;
+      if (statusFilter !== "all" && t.status !== statusFilter) return false;
+      if ((t.starRating ?? 1) < minStars) return false;
+      if (!skillSearch.trim()) return true;
+      const q = skillSearch.toLowerCase();
+      return (
+        t.skills.some((s) => s.toLowerCase().includes(q)) ||
+        t.formation.toLowerCase().includes(q) ||
+        t.name.toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === "rating") return (b.starRating ?? 1) - (a.starRating ?? 1) || a.name.localeCompare(b.name, "fr");
+      if (sortBy === "name") return a.name.localeCompare(b.name, "fr");
+      return 0;
+    });
+
+  const resetFilters = () => {
+    setSkillSearch("");
+    setFormationFilter("all");
+    setMinStars(0);
+    setStatusFilter("all");
+    setSortBy("default");
+  };
+
+  // Entreprises qui recrutent via la plateforme (données réelles des offres publiées).
+  const partnerCompanies = (() => {
+    const map = new Map<string, number>();
+    for (const o of offers) map.set(o.companyName, (map.get(o.companyName) || 0) + 1);
+    return [...map.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "fr"));
+  })();
 
   const handlePostOffer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,14 +257,82 @@ export function CompanyPortal({
             </span>
           </div>
 
+          {/* Filtres recruteur */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <select
+              value={formationFilter}
+              onChange={(e) => setFormationFilter(e.target.value)}
+              aria-label="Filtrer par formation"
+              className="rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-3 py-2.5 font-semibold text-[var(--color-fc-black)]"
+            >
+              <option value="all">Toutes les formations</option>
+              {availableFormations.map((f) => (
+                <option key={f} value={f}>{f}</option>
+              ))}
+            </select>
+            <select
+              value={minStars}
+              onChange={(e) => setMinStars(Number(e.target.value))}
+              aria-label="Note minimale"
+              className="rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-3 py-2.5 font-semibold text-[var(--color-fc-black)]"
+            >
+              <option value={0}>Toutes les notes</option>
+              <option value={2}>2 étoiles et +</option>
+              <option value={3}>3 étoiles et +</option>
+              <option value={4}>4 étoiles et +</option>
+              <option value={5}>5 étoiles uniquement</option>
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filtrer par disponibilité"
+              className="rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-3 py-2.5 font-semibold text-[var(--color-fc-black)]"
+            >
+              <option value="all">Toutes disponibilités</option>
+              {availableStatuses.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as "default" | "rating" | "name")}
+              aria-label="Trier les profils"
+              className="rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-3 py-2.5 font-semibold text-[var(--color-fc-black)]"
+            >
+              <option value="default">Tri : pertinence</option>
+              <option value="rating">Tri : note décroissante</option>
+              <option value="name">Tri : nom A-Z</option>
+            </select>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="rounded-xl border border-[var(--color-fc-gray-light)] bg-white px-3 py-2.5 font-bold text-[var(--color-fc-primary)] hover:border-[var(--color-fc-primary)]/40"
+              >
+                Réinitialiser les filtres
+              </button>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredTalents.length === 0 ? (
               <div className="col-span-full p-10 rounded-[1.5rem] bg-white border border-[var(--color-fc-gray-light)] text-center space-y-2">
                 <Building className="w-8 h-8 text-[var(--color-fc-gray-mid)]/35 mx-auto" />
-                <p className="text-sm font-bold text-[var(--color-fc-black)]">Aucun profil disponible pour le moment</p>
+                <p className="text-sm font-bold text-[var(--color-fc-black)]">Aucun profil ne correspond à votre recherche</p>
                 <p className="text-xs text-[var(--color-fc-gray-mid)] max-w-md mx-auto">
-                  Notre vivier de talents se constitue au fil des validations de dossiers. Revenez bientôt : chaque profil activé par l&apos;administration apparaîtra ici.
+                  {hasActiveFilters
+                    ? "Essayez d'élargir vos filtres (formation, note minimale, disponibilité) ou réinitialisez la recherche."
+                    : "Notre vivier de talents se constitue au fil des validations de dossiers. Revenez bientôt : chaque profil activé par l'administration apparaîtra ici."}
                 </p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="mt-2 rounded-xl bg-[var(--color-fc-deep)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)]"
+                  >
+                    Réinitialiser les filtres
+                  </button>
+                )}
               </div>
             ) : (
               filteredTalents.map((t, idx) => (
@@ -617,6 +721,79 @@ export function CompanyPortal({
           </div>
         </div>
       )}
+
+      {/* Entreprises qui recrutent via FuturCraft (données réelles des offres publiées) */}
+      {partnerCompanies.length > 0 && (
+        <section className="space-y-4 rounded-[1.5rem] border border-[var(--color-fc-gray-light)] bg-white p-6">
+          <div>
+            <h3 className="text-base font-black text-[var(--color-fc-black)]">Elles recrutent nos talents</h3>
+            <p className="mt-1 text-xs text-[var(--color-fc-gray-mid)]">
+              Entreprises ayant déposé des offres de stage, d&apos;emploi ou de freelance sur la plateforme.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            {partnerCompanies.map((c) => (
+              <span
+                key={c.name}
+                title={`${c.count} offre(s) publiée(s)`}
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-fc-gray-light)] bg-[var(--color-fc-bg)] px-3 py-2"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-fc-deep)] text-[11px] font-black text-white">
+                  {c.name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?"}
+                </span>
+                <span className="text-xs font-bold text-[var(--color-fc-black)]">{c.name}</span>
+                <span className="rounded-full bg-white border border-[var(--color-fc-gray-light)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--color-fc-gray-mid)]">
+                  {c.count} offre{c.count > 1 ? "s" : ""}
+                </span>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Témoignages d'alumni recrutés (mêmes témoignages publiés sur la page d'accueil) */}
+      <section className="space-y-4">
+        <div>
+          <h3 className="text-base font-black text-[var(--color-fc-black)]">Des compétences prouvées sur le terrain</h3>
+          <p className="mt-1 text-xs text-[var(--color-fc-gray-mid)]">
+            Nos alumni témoignent de leur insertion professionnelle après la formation.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[
+            {
+              name: "Carmel DANGBEGNON",
+              role: "Prompt Engineer — Cotonou",
+              avatar: "/images/carmel.jpg",
+              quote: "J'ai commencé sans rien connaître au code. Aujourd'hui je bosse sur des prompts et des workflows IA pour une boîte à Cotonou. Le plus dur, c'était les premières semaines, mais les mentors ne lâchent pas.",
+            },
+            {
+              name: "Onesim Graça Ema-Ayé",
+              role: "Développeur web — CDD décroché en stage de fin de formation",
+              avatar: "/images/wiliam.jpg",
+              quote: "Au début je pensais que le web c'était juste du HTML. J'ai découvert les APIs, les bases de données, le déploiement. Le stage de fin de formation m'a permis de décrocher un CDD.",
+            },
+            {
+              name: "Cédric Magloire AKOFODJI",
+              role: "Consultant numérique",
+              avatar: "/images/cedric.jpg",
+              quote: "Je ne suis pas devenu expert en 6 mois, mais j'ai acquis des bases solides et un réseau. Les contacts avec les entreprises partenaires ont été utiles pour la suite.",
+            },
+          ].map((t) => (
+            <figure key={t.name} className="rounded-[1.5rem] border border-[var(--color-fc-gray-light)] bg-white p-5 space-y-3">
+              <blockquote className="text-xs leading-5 text-[var(--color-fc-gray-mid)]">« {t.quote} »</blockquote>
+              <figcaption className="flex items-center gap-2.5 border-t border-[var(--color-fc-gray-light)] pt-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={t.avatar} alt={t.name} className="h-9 w-9 rounded-full object-cover" />
+                <span>
+                  <span className="block text-xs font-bold text-[var(--color-fc-black)]">{t.name}</span>
+                  <span className="block text-[11px] font-semibold text-[var(--color-fc-primary)]">{t.role}</span>
+                </span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
 
       {/* FICHE PROFIL COMPLÈTE (bouton « Voir le profil ») */}
       {selectedTalent && (

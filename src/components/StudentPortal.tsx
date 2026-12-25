@@ -41,6 +41,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { ProjectEditorModal, type ProjectEditorItem } from "./admin/ProjectEditorModal";
+import { getProfileCompleteness } from "@/lib/profile-completeness";
 
 interface StudentData {
   student: {
@@ -529,6 +530,37 @@ export function StudentPortal({
             Se déconnecter
           </button>
         </div>
+
+        {/* Bannière complétude du profil public (visible tant qu'il manque des éléments) */}
+        {(() => {
+          const comp = getProfileCompleteness(data.student);
+          if (comp.isComplete) return null;
+          return (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-amber-900">
+                    Votre profil public est complété à {comp.percent}% ({comp.doneCount}/{comp.total})
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-amber-800">
+                    Les recruteurs voient ces éléments sur la page Entreprises. Il vous reste :{" "}
+                    <strong>{comp.missing.map((m) => m.label).join(", ")}</strong>.
+                  </p>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/70 border border-amber-200">
+                    <div className="h-full rounded-full bg-amber-500 transition-all" style={{ width: `${comp.percent}%` }} />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("profil")}
+                  className="shrink-0 rounded-xl bg-[var(--color-fc-deep)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)]"
+                >
+                  Compléter mon profil
+                </button>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Student Identity Card Banner */}
         <div className="relative overflow-hidden rounded-3xl border border-[var(--color-fc-gray-light)] bg-white p-6 shadow-sm sm:p-8">
@@ -1662,6 +1694,39 @@ export function StudentPortal({
                 </p>
               </div>
             )}
+
+            {/* Checklist profil public */}
+            {(() => {
+              const comp = getProfileCompleteness(data.student);
+              return (
+                <div className="max-w-2xl rounded-2xl border border-[var(--color-fc-gray-light)] bg-white p-6 space-y-3">
+                  <div>
+                    <h2 className="text-base font-bold text-[var(--color-fc-black)]">
+                      Profil public pour les recruteurs — {comp.doneCount}/{comp.total} ({comp.percent}%)
+                    </h2>
+                    <p className="mt-1 text-xs leading-5 text-[var(--color-fc-gray-mid)]">
+                      Cochez chaque élément ci-dessous pour maximiser vos chances sur la page Entreprises.
+                      {comp.isComplete ? " Votre profil est complet, félicitations !" : ""}
+                    </p>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-[var(--color-fc-bg)] border border-[var(--color-fc-gray-light)]">
+                    <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${comp.percent}%` }} />
+                  </div>
+                  <ul className="space-y-1.5 text-xs">
+                    {comp.checks.map((c) => (
+                      <li key={c.key} className="flex items-center gap-2">
+                        {c.done ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                        ) : (
+                          <Clock className="h-4 w-4 shrink-0 text-amber-500" />
+                        )}
+                        <span className={c.done ? "font-semibold text-emerald-800" : "font-semibold text-[var(--color-fc-gray-mid)]"}>{c.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })()}
 
             {/* Identité visuelle & CV */}
             <div className="bg-white rounded-2xl border border-[var(--color-fc-gray-light)] p-6  space-y-5 max-w-2xl">
