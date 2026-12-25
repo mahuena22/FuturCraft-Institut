@@ -738,6 +738,141 @@ export async function recordPayment(data: { studentId: number; scheduleId?: numb
   });
 }
 
+/**
+ * Annule un paiement validé : soldes de l'étudiant restaurés, échéance
+ * remise en attente, reçu public supprimé et étudiant notifié.
+ */
+export async function cancelPayment(paymentId: number, options: { adminName: string; note?: string }) {
+  await ensureDatabaseSeeded();
+  return await db.transaction(async (tx) => {
+    const [payment] = await tx.select().from(payments).where(eq(payments.id, paymentId)).for("update");
+    if (!payment) throw new Error("Paiement introuvable");
+    if (payment.status !== "valide") throw new Error("Seul un paiement validé peut être annulé");
+
+    const [student] = await tx.select().from(students).where(eq(students.id, payment.studentId)).for("update");
+    if (!student) throw new Error("Étudiant introuvable");
+
+    if (payment.scheduleId) {
+      await tx
+        .update(paymentSchedules)
+        .set({ status: "en_attente", paidAt: null, transactionRef: null })
+        .where(eq(paymentSchedules.id, payment.scheduleId));
+    }
+
+    const newPaid = Math.max(0, student.paidAmount - payment.amount);
+    await tx
+      .update(students)
+      .set({ paidAmount: newPaid, remainingAmount: Math.max(0, student.totalAmount - newPaid) })
+      .where(eq(students.id, student.id));
+
+    const noteSuffix = options.note?.trim() ? ` — ${options.note.trim()}` : "";
+    const [updated] = await tx
+      .update(payments)
+      .set({
+        status: "annule",
+        notes: `${payment.notes || ""}${noteSuffix} [Annulé par ${options.adminName}]`,
+      })
+      .where(eq(payments.id, paymentId))
+      .returning();
+
+    await tx.delete(receipts).where(eq(receipts.paymentId, paymentId));
+
+    await tx.insert(notifications).values({
+      studentId: student.id,
+      title: "Paiement annulé par l'administration",
+      message: `Le paiement de ${payment.amount.toLocaleString("fr-FR")} FCFA (reçu ${payment.receiptNumber}) a été annulé par l'administration.${options.note?.trim() ? ` Motif : ${options.note.trim()}` : ""} Votre solde a été mis à jour.`,
+      type: "payment",
+    });
+    return updated;
+  });
+}
+
+/**
+ * Transfère un paiement validé vers un autre étudiant : les soldes des deux
+ * étudiants sont recalculés, le reçu public suit le nouveau titulaire.
+ */
+export async function transferPayment(
+  paymentId: number,
+  targetStudentId: number,
+  options: { adminName: string; note?: string }
+) {
+  await ensureDatabaseSeeded();
+  if (!Number.isInteger(targetStudentId) || targetStudentId <= 0) {
+    throw new Error("Étudiant destinataire invalide");
+  }
+  return await db.transaction(async (tx) => {
+    const [payment] = await tx.select().from(payments).where(eq(payments.id, paymentId)).for("update");
+    if (!payment) throw new Error("Paiement introuvable");
+    if (payment.status !== "valide") throw new Error("Seul un paiement validé peut être transféré");
+    if (payment.studentId === targetStudentId) {
+      throw new Error("Le paiement est déjà attribué à cet étudiant");
+    }
+
+    const [source] = await tx.select().from(students).where(eq(students.id, payment.studentId)).for("update");
+    const [target] = await tx.select().from(students).where(eq(students.id, targetStudentId)).for("update");
+    if (!source) throw new Error("Étudiant source introuvable");
+    if (!target) throw new Error("Étudiant destinataire introuvable");
+    if (payment.amount > target.remainingAmount) {
+      throw new Error(
+        `Le montant dépasse le solde restant de ${target.firstName} ${target.lastName} (${target.remainingAmount.toLocaleString("fr-FR")} FCFA)`
+      );
+    }
+
+    const sourcePaid = Math.max(0, source.paidAmount - payment.amount);
+    await tx
+      .update(students)
+      .set({ paidAmount: sourcePaid, remainingAmount: Math.max(0, source.totalAmount - sourcePaid) })
+      .where(eq(students.id, source.id));
+
+    const targetPaid = target.paidAmount + payment.amount;
+    const targetStatus =
+      target.status === "preinscrit" || target.status === "inscrit" ? "actif" : target.status;
+    await tx
+      .update(students)
+      .set({
+        paidAmount: targetPaid,
+        remainingAmount: Math.max(0, target.totalAmount - targetPaid),
+        status: targetStatus,
+      })
+      .where(eq(students.id, target.id));
+
+    // Une échéance appartient à un étudiant : on la réinitialise et on détache le paiement.
+    if (payment.scheduleId) {
+      await tx
+        .update(paymentSchedules)
+        .set({ status: "en_attente", paidAt: null, transactionRef: null })
+        .where(eq(paymentSchedules.id, payment.scheduleId));
+    }
+
+    const noteSuffix = options.note?.trim() ? ` — ${options.note.trim()}` : "";
+    const [updated] = await tx
+      .update(payments)
+      .set({
+        studentId: target.id,
+        scheduleId: null,
+        notes: `${payment.notes || ""}${noteSuffix} [Transféré de ${source.firstName} ${source.lastName} vers ${target.firstName} ${target.lastName} par ${options.adminName}]`,
+      })
+      .where(eq(payments.id, paymentId))
+      .returning();
+
+    await tx.update(receipts).set({ studentId: target.id }).where(eq(receipts.paymentId, paymentId));
+
+    await tx.insert(notifications).values({
+      studentId: source.id,
+      title: "Paiement transféré par l'administration",
+      message: `Le paiement de ${payment.amount.toLocaleString("fr-FR")} FCFA (reçu ${payment.receiptNumber}) a été transféré vers un autre étudiant. Votre solde a été mis à jour.`,
+      type: "payment",
+    });
+    await tx.insert(notifications).values({
+      studentId: target.id,
+      title: "Nouveau reçu de paiement",
+      message: `Un paiement de ${payment.amount.toLocaleString("fr-FR")} FCFA (reçu ${payment.receiptNumber}) vous a été attribué par l'administration. Votre reçu est disponible dans votre espace.`,
+      type: "payment",
+    });
+    return updated;
+  });
+}
+
 export async function getReceiptDetails(receiptNumber: string, options?: { verificationCode?: string; studentId?: number; includeSensitive?: boolean }) {
   await ensureDatabaseSeeded();
   const receiptRows = await db.select().from(receipts).where(eq(receipts.receiptNumber, receiptNumber));

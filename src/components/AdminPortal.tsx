@@ -93,6 +93,7 @@ interface PaymentItem {
   studentNumber: string | null;
   formationTitle: string | null;
   verificationCode: string | null;
+  scheduleId?: number | null;
 }
 
 interface PaymentRequestItem {
@@ -288,6 +289,70 @@ export function AdminPortal({
   const [searchStudent, setSearchStudent] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [formationFilter, setFormationFilter] = useState("all");
+
+  // Payment correction (cancel / transfer) — undo mistakes after validation
+  const [busyPaymentId, setBusyPaymentId] = useState<number | null>(null);
+  const [transferTarget, setTransferTarget] = useState<PaymentItem | null>(null);
+  const [transferStudentQuery, setTransferStudentQuery] = useState("");
+  const [transferStudentId, setTransferStudentId] = useState<string>("");
+  const [transferNote, setTransferNote] = useState("");
+  const [isTransferring, setIsTransferring] = useState(false);
+
+  const handleCancelPayment = async (payment: PaymentItem) => {
+    const note = window.prompt(
+      `Annuler le paiement ${payment.receiptNumber} de ${payment.amount.toLocaleString("fr-FR")} FCFA (${payment.studentFirstName} ${payment.studentLastName}) ?\n\nLes soldes seront restaurés et le reçu retiré. Motif (facultatif) :`
+    );
+    if (note === null) return;
+    setBusyPaymentId(payment.id);
+    try {
+      const res = await fetch(`/api/admin/payments/${payment.id}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Erreur lors de l'annulation");
+      await reloadData();
+      alert("Paiement annulé : les soldes de l'étudiant ont été restaurés.");
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors de l'annulation");
+    } finally {
+      setBusyPaymentId(null);
+    }
+  };
+
+  const openTransferModal = (payment: PaymentItem) => {
+    setTransferTarget(payment);
+    setTransferStudentQuery("");
+    setTransferStudentId("");
+    setTransferNote("");
+  };
+
+  const handleTransferPayment = async () => {
+    if (!transferTarget) return;
+    const targetId = Number(transferStudentId);
+    if (!Number.isInteger(targetId) || targetId <= 0) {
+      alert("Sélectionnez l'étudiant destinataire du paiement.");
+      return;
+    }
+    setIsTransferring(true);
+    try {
+      const res = await fetch(`/api/admin/payments/${transferTarget.id}/transfer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentId: targetId, note: transferNote }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Erreur lors du transfert");
+      setTransferTarget(null);
+      await reloadData();
+      alert("Paiement transféré : les soldes des deux étudiants ont été mis à jour et les deux ont été notifiés.");
+    } catch (e: any) {
+      alert(e?.message || "Erreur lors du transfert");
+    } finally {
+      setIsTransferring(false);
+    }
+  };
 
   // Manual payment recording modal
   const [showManualPaymentModal, setShowManualPaymentModal] = useState(false);
@@ -2206,12 +2271,13 @@ export function AdminPortal({
                       <th className="py-3 px-4">Moyen de paiement</th>
                       <th className="py-3 px-4">Enregistré par</th>
                       <th className="py-3 px-4">Date</th>
-                      <th className="py-3 px-4 text-right">Action</th>
+                      <th className="py-3 px-4">Statut</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--color-fc-gray-light)]">
                     {payments.map((p) => (
-                      <tr key={p.id} className="hover:bg-[var(--color-fc-bg)]/70 transition-colors">
+                      <tr key={p.id} className={`transition-colors ${p.status === "annule" ? "bg-rose-50/40 opacity-70" : "hover:bg-[var(--color-fc-bg)]/70"}`}>
                         <td className="py-3 px-4 font-mono font-bold text-[var(--color-fc-primary)]">
                           {p.receiptNumber}
                         </td>
@@ -2219,7 +2285,7 @@ export function AdminPortal({
                           {p.studentFirstName} {p.studentLastName} ({p.studentNumber})
                         </td>
                         <td className="py-3 px-4 text-[var(--color-fc-gray-mid)]">{p.formationTitle}</td>
-                        <td className="py-3 px-4 font-extrabold text-emerald-600 text-sm">
+                        <td className={`py-3 px-4 font-extrabold text-sm ${p.status === "annule" ? "text-rose-500 line-through" : "text-emerald-600"}`}>
                           {p.amount.toLocaleString("fr-FR")} FCFA
                         </td>
                         <td className="py-3 px-4">
@@ -2229,15 +2295,47 @@ export function AdminPortal({
                         </td>
                         <td className="py-3 px-4 text-[var(--color-fc-gray-mid)] text-[11px]">{p.recordedBy}</td>
                         <td className="py-3 px-4 text-[var(--color-fc-gray-mid)]">{p.paidAt}</td>
+                        <td className="py-3 px-4">
+                          {p.status === "annule" ? (
+                            <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[11px]">Annulé</span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[11px]">Validé</span>
+                          )}
+                        </td>
                         <td className="py-3 px-4 text-right">
-                          <Link
-                            href={`/recu/${p.receiptNumber}?code=${encodeURIComponent(p.verificationCode || "")}`}
-                            target="_blank"
-                            className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-fc-primary)] hover:underline"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>Voir reçu</span>
-                          </Link>
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            {p.status !== "annule" && (
+                              <Link
+                                href={`/recu/${p.receiptNumber}?code=${encodeURIComponent(p.verificationCode || "")}`}
+                                target="_blank"
+                                className="inline-flex items-center gap-1 text-xs font-bold text-[var(--color-fc-primary)] hover:underline"
+                              >
+                                <Printer className="w-3.5 h-3.5" />
+                                <span>Reçu</span>
+                              </Link>
+                            )}
+                            {p.status === "valide" && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => openTransferModal(p)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--color-fc-primary)]/30 bg-[var(--color-fc-surface)] px-2 py-1 text-[11px] font-bold text-[var(--color-fc-primary)] hover:bg-blue-100"
+                                >
+                                  <Handshake className="w-3.5 h-3.5" />
+                                  Transférer
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyPaymentId === p.id}
+                                  onClick={() => void handleCancelPayment(p)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-100 disabled:opacity-50"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  Annuler
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -2811,6 +2909,130 @@ export function AdminPortal({
           </div>
         )}
       </div>
+
+      {/* MODAL: TRANSFÉRER UN PAIEMENT VERS UN AUTRE ÉTUDIANT */}
+      {transferTarget && (
+        <div className="fixed inset-0 z-50 bg-[var(--color-fc-deep)]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="mobile-sheet bg-white rounded-t-3xl sm:rounded-3xl border border-[var(--color-fc-gray-light)] max-w-md w-full p-6 sm:p-8 overflow-y-auto space-y-4 animate-in zoom-in-95 duration-200 safe-bottom">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-[var(--color-fc-black)] flex items-center gap-2">
+                <Handshake className="w-4 h-4 text-[var(--color-fc-primary)]" />
+                <span>Transférer le paiement</span>
+              </h3>
+              <button
+                onClick={() => setTransferTarget(null)}
+                aria-label="Fermer"
+                className="text-[var(--color-fc-gray-mid)] hover:text-[var(--color-fc-black)] font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="rounded-xl bg-[var(--color-fc-bg)] border border-[var(--color-fc-gray-light)] p-3 text-xs space-y-1">
+              <p>
+                <strong className="text-[var(--color-fc-black)]">{transferTarget.receiptNumber}</strong> —{" "}
+                <span className="font-extrabold text-emerald-600">{transferTarget.amount.toLocaleString("fr-FR")} FCFA</span>
+              </p>
+              <p className="text-[var(--color-fc-gray-mid)]">
+                Actuellement attribué à <strong className="text-[var(--color-fc-black)]">{transferTarget.studentFirstName} {transferTarget.studentLastName}</strong> ({transferTarget.studentNumber}).
+                Les soldes des deux étudiants seront recalculés et les deux seront notifiés.
+              </p>
+            </div>
+
+            <label className="block">
+              <span className="mb-1 block text-xs font-bold text-[var(--color-fc-black)]">
+                Rechercher l&apos;étudiant destinataire *
+              </span>
+              <input
+                type="text"
+                value={transferStudentQuery}
+                onChange={(e) => setTransferStudentQuery(e.target.value)}
+                placeholder="Nom ou matricule (ex. : Yacoub, FC-2026-0026)…"
+                className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+              />
+            </label>
+
+            {transferStudentQuery.trim() && (
+              <div className="max-h-44 overflow-y-auto rounded-xl border border-[var(--color-fc-gray-light)] divide-y divide-[var(--color-fc-gray-light)]">
+                {students
+                  .filter((s) => {
+                    const q = transferStudentQuery.trim().toLowerCase();
+                    const haystack = `${s.firstName} ${s.lastName} ${s.studentNumber}`.toLowerCase();
+                    return haystack.includes(q);
+                  })
+                  .slice(0, 8)
+                  .map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setTransferStudentId(String(s.id))}
+                      className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs transition-colors ${
+                        transferStudentId === String(s.id)
+                          ? "bg-[var(--color-fc-surface)] font-bold text-[var(--color-fc-primary)]"
+                          : "hover:bg-[var(--color-fc-bg)]"
+                      }`}
+                    >
+                      <span>
+                        {s.firstName} {s.lastName}{" "}
+                        <span className="font-mono text-[10px] text-[var(--color-fc-gray-mid)]">({s.studentNumber})</span>
+                      </span>
+                      <span className="text-[10px] text-[var(--color-fc-gray-mid)]">
+                        reste {s.remainingAmount.toLocaleString("fr-FR")} F
+                      </span>
+                    </button>
+                  ))}
+                {students.filter((s) => {
+                  const q = transferStudentQuery.trim().toLowerCase();
+                  return `${s.firstName} ${s.lastName} ${s.studentNumber}`.toLowerCase().includes(q);
+                }).length === 0 && (
+                  <p className="px-3 py-2.5 text-[11px] text-[var(--color-fc-gray-mid)]">Aucun étudiant trouvé.</p>
+                )}
+              </div>
+            )}
+
+            {transferStudentId && (
+              <p className="text-[11px] font-bold text-emerald-700">
+                ✓ Destinataire sélectionné :{" "}
+                {(() => {
+                  const s = students.find((x) => String(x.id) === transferStudentId);
+                  return s ? `${s.firstName} ${s.lastName} (${s.studentNumber})` : "";
+                })()}
+              </p>
+            )}
+
+            <label className="block">
+              <span className="mb-1 block text-xs font-bold text-[var(--color-fc-black)]">
+                Motif du transfert (facultatif, tracé dans le registre)
+              </span>
+              <input
+                type="text"
+                value={transferNote}
+                onChange={(e) => setTransferNote(e.target.value)}
+                placeholder="Ex. : encaissement saisi sur le mauvais étudiant"
+                className="w-full p-3 rounded-xl border border-[var(--color-fc-gray-light)]"
+              />
+            </label>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setTransferTarget(null)}
+                className="rounded-xl border border-[var(--color-fc-gray-light)] px-4 py-2.5 text-xs font-bold text-[var(--color-fc-black)]"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                disabled={isTransferring || !transferStudentId}
+                onClick={() => void handleTransferPayment()}
+                className="rounded-xl bg-[var(--color-fc-deep)] px-4 py-2.5 text-xs font-bold text-white hover:bg-[var(--color-fc-primary)] disabled:opacity-50"
+              >
+                {isTransferring ? "Transfert en cours…" : "Transférer le paiement"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL: ENREGISTRER UN PAIEMENT PHYSIQUE (CAISSE) */}
       {showManualPaymentModal && (
